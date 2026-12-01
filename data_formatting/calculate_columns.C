@@ -6,6 +6,9 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <memory>
+#include <cmath>
+#include <array>
 #include <TH1D.h>
 #include <TMath.h>
 #include <TLorentzVector.h>
@@ -23,84 +26,114 @@ double d_lm0(int L, int M, double costheta)
     return pow(-1., M) * sqrt(TMath::Factorial(L - M) / TMath::Factorial(L + M)) * std::assoc_legendre(L, M, costheta);
 }
 
+double adjust_polarization_angle(const char* run_period, double nominal_polarization_angle) {
+    // Taken from https://halldweb.jlab.org/doc-private/DocDB/ShowDocument?docid=3977
+    std::string run_period_string(run_period);
+    
+    if (run_period_string == "Spring_2017") {
+        if (std::fabs(nominal_polarization_angle) < 0.0001) {
+            return 1.8;
+        } else if (std::fabs(nominal_polarization_angle-45) < 0.0001) {
+            return 47.9;
+        } else if (std::fabs(nominal_polarization_angle-90) < 0.0001) {
+            return 94.5;
+        } else if (std::fabs(nominal_polarization_angle-135) < 0.0001) {
+            return 138.4;
+        } else {
+            return -999.0;
+        }
+    } else if (run_period_string == "Spring_2018") {
+        if (std::fabs(nominal_polarization_angle) < 0.0001) {
+            return 4.1;
+        } else if (std::fabs(nominal_polarization_angle-45) < 0.0001) {
+            return 48.5;
+        } else if (std::fabs(nominal_polarization_angle-90) < 0.0001) {
+            return 94.2;
+        } else if (std::fabs(nominal_polarization_angle-135) < 0.0001) {
+            return 137.6;
+        } else {
+            return -999.0;
+        }
+    } else if (run_period_string == "Fall_2018") {
+        if (std::fabs(nominal_polarization_angle) < 0.0001) {
+            return 3.3;
+        } else if (std::fabs(nominal_polarization_angle-45) < 0.0001) {
+            return 48.3;
+        } else if (std::fabs(nominal_polarization_angle-90) < 0.0001) {
+            return 92.9;
+        } else if (std::fabs(nominal_polarization_angle-135) < 0.0001) {
+            return 137.9;
+        } else {
+            return -999.0;
+        }
+    } else if (run_period_string == "Spring_2020") {
+        if (std::fabs(nominal_polarization_angle) < 0.0001) {
+            return 1.4;
+        } else if (std::fabs(nominal_polarization_angle-45) < 0.0001) {
+            return 47.1;
+        } else if (std::fabs(nominal_polarization_angle-90) < 0.0001) {
+            return 93.4;
+        } else if (std::fabs(nominal_polarization_angle-135) < 0.0001) {
+            return 137.8;
+        } else {
+            return -999.0;
+        }
+    } else {
+        return -999.0;
+    }
+}
+
+namespace {
+struct PolHists {
+    std::array<std::unique_ptr<TH1D>, 4> h;  // 0, 45, 90, 135
+    bool ok = false;
+};
+
+PolHists load_pol_hists(const std::string& run_period)
+{
+    PolHists p;
+    const char* path = nullptr;
+    if      (run_period == "Spring_2020") path = "/N/slate/rdube/makePolVals2020V2/outFiles/sp20TPol.root";
+    else if (run_period == "Spring_2017") path = "/N/slate/rdube/makePolValsV9/outFiles/sp17TPol.root";
+    else if (run_period == "Fall_2018")   path = "/N/slate/rdube/makePolValsV9/outFiles/fa18TPol.root";
+    else if (run_period == "Spring_2018") path = "/N/slate/rdube/makePolValsV9/outFiles/sp18TPol75.root";
+    else { std::cerr << "Unknown run period " << run_period << std::endl; return p; }
+
+    std::unique_ptr<TFile> f(TFile::Open(path, "READ"));
+    if (!f || f->IsZombie()) { std::cerr << "Failed to open " << path << std::endl; return p; }
+
+    const char* names[4] = {"hPol0", "hPol45", "hPol90", "hPol135"};
+    for (int i = 0; i < 4; ++i) {
+        auto* src = dynamic_cast<TH1D*>(f->Get(names[i]));
+        if (!src) { std::cerr << "Missing " << names[i] << std::endl; return p; }
+        p.h[i].reset(static_cast<TH1D*>(src->Clone(Form("%s_clone", names[i]))));
+        p.h[i]->SetDirectory(nullptr);
+    }
+    p.ok = true;
+    return p;
+}
+
+const PolHists& get_pol_hists(const std::string& run_period)
+{
+    static const PolHists P = load_pol_hists(run_period);  // thread-safe, runs once
+    return P;
+}
+} // namespace
+
 double get_polarization(double labPolAngle, double photon_energy, const char* run_period)
 {
-    static TH1D* pol_0_hist = nullptr;
-    static TH1D* pol_45_hist = nullptr;
-    static TH1D* pol_90_hist = nullptr;
-    static TH1D* pol_135_hist = nullptr;
+    const PolHists& P = get_pol_hists(run_period);
+    if (!P.ok) return -9999999.;
 
-    // Thread-safe initialization - guaranteed to run exactly once
-    if (!pol_0_hist) {
-        TFile* pols;
-        if (std::string(run_period) == "Spring_2020") {
-            pols = TFile::Open("/N/slate/rdube/makePolVals2020V2/outFiles/sp20TPol.root","READ");
-        } else if (std::string(run_period) == "Spring_2017") {
-            pols = TFile::Open("/N/slate/rdube/makePolValsV9/outFiles/sp17TPol.root","READ");
-        } else if (std::string(run_period) == "Fall_2018") {
-            pols = TFile::Open("/N/slate/rdube/makePolValsV9/outFiles/fa18TPol.root","READ");
-        } else if (std::string(run_period) == "Spring_2018") {
-            pols = TFile::Open("/N/slate/rdube/makePolValsV9/outFiles/sp18TPol75.root","READ");
-        } else {
-            return -9999999.;
-        }
-        
-        if (!pols || pols->IsZombie()) {
-            std::cerr << "Error: Failed to open polarization file!" << std::endl;
-            return -9999999.;
-        }
+    int idx;
+    if      (std::fabs(labPolAngle -   0.) < 1e-4) idx = 0;
+    else if (std::fabs(labPolAngle -  45.) < 1e-4) idx = 1;
+    else if (std::fabs(labPolAngle -  90.) < 1e-4) idx = 2;
+    else if (std::fabs(labPolAngle - 135.) < 1e-4) idx = 3;
+    else return 999999999.;
 
-        // Get and clone histograms (they will persist after file closes)
-        TH1D* h0 = dynamic_cast<TH1D*>(pols->Get("hPol0"));
-        TH1D* h45 = dynamic_cast<TH1D*>(pols->Get("hPol45"));
-        TH1D* h90 = dynamic_cast<TH1D*>(pols->Get("hPol90"));
-        TH1D* h135 = dynamic_cast<TH1D*>(pols->Get("hPol135"));
-
-        if (!h0 || !h45 || !h90 || !h135) {
-            std::cerr << "Error: Failed to find one or more polarization histograms!" << std::endl;
-            pols->Close();
-            delete pols;
-            return -9999999.;
-        }
-
-        // Clone histograms so they survive file closure
-        pol_0_hist = static_cast<TH1D*>(h0->Clone("pol_0_hist_clone"));
-        pol_45_hist = static_cast<TH1D*>(h45->Clone("pol_45_hist_clone"));
-        pol_90_hist = static_cast<TH1D*>(h90->Clone("pol_90_hist_clone"));
-        pol_135_hist = static_cast<TH1D*>(h135->Clone("pol_135_hist_clone"));
-
-        // Set directory to nullptr so ROOT doesn't try to manage them
-        pol_0_hist->SetDirectory(nullptr);
-        pol_45_hist->SetDirectory(nullptr);
-        pol_90_hist->SetDirectory(nullptr);
-        pol_135_hist->SetDirectory(nullptr);
-
-        pols->Close();
-        delete pols;
-    }
-
-    // Check if initialization failed
-    if (!pol_0_hist || !pol_45_hist || !pol_90_hist || !pol_135_hist) {
-        return 999999999.; // Error value
-    }
-
-    // Select appropriate histogram
-    TH1D* selected_hist = nullptr;
-    if (labPolAngle == 0.) {
-        selected_hist = pol_0_hist;
-    } else if (labPolAngle == 45.) {
-        selected_hist = pol_45_hist;
-    } else if (labPolAngle == 90.) {
-        selected_hist = pol_90_hist;
-    } else if (labPolAngle == 135.) {
-        selected_hist = pol_135_hist;
-    } else {
-        return 999999999.; // Invalid angle
-    }
-
-    // Get bin content (thread-safe read operation)
-    int bin = selected_hist->FindBin(photon_energy);
-    return selected_hist->GetBinContent(bin);
+    const TH1D* hist = P.h[idx].get();
+    return hist->GetBinContent(hist->FindFixBin(photon_energy));
 }
 
 double polphi(const double& PxPA, const double& PyPA, const double& PzPA, const double& EnPA,
@@ -125,6 +158,31 @@ double polphi(const double& PxPA, const double& PyPA, const double& PzPA, const 
     double correctPolAngle = atan2(y.Dot(eps), beam.Vect().Unit().Dot(eps.Cross(y))) + labPolAngle * 0.017453293;
     return correctPolAngle;
 }
+std::array<double,3> helicity_angles(const double& PxPB, const double& PyPB, const double& PzPB, const double& EnPB,
+    const double& PxP1, const double& PyP1, const double& PzP1, const double& EnP1,
+    const double& PxP2, const double& PyP2, const double& PzP2, const double& EnP2,
+    const double& PxP3, const double& PyP3, const double& PzP3, const double& EnP3, const double& PolarizationAngleLab_adjusted) {
+        TLorentzVector beam(PxPB, PyPB, PzPB, EnPB); 
+        TLorentzVector recoil(PxP1, PyP1, PzP1, EnP1);
+        TLorentzVector p1(PxP2, PyP2, PzP2, EnP2);
+        TLorentzVector p2(PxP3, PyP3, PzP3, EnP3);
+        TLorentzVector resonance = p1 + p2;
+        TLorentzRotation resonanceBoost( -resonance.BoostVector() );
+        TLorentzVector beam_res = resonanceBoost * beam;
+        TLorentzVector recoil_res = resonanceBoost * recoil;
+        TLorentzVector p1_res = resonanceBoost * p1;
+        // normal to the production plane
+        TVector3 y = (beam.Vect().Unit().Cross(-recoil.Vect().Unit())).Unit();
+        // choose helicity frame: z-axis opposite recoil proton in rho rest frame
+        TVector3 z = -1. * recoil_res.Vect().Unit();
+        TVector3 x = y.Cross(z).Unit();
+        TVector3 angles( (p1_res.Vect()).Dot(x),(p1_res.Vect()).Dot(y),(p1_res.Vect()).Dot(z) );
+        TVector3 eps(1.0, 0.0, 0.0); // reference beam polarization vector at 0 degrees
+        double PolarizationAngleReac = std::fmod(atan2(y.Dot(eps), beam.Vect().Unit().Dot(eps.Cross(y))) + PolarizationAngleLab_adjusted * 0.017453293+6.2832,6.2832);
+        double helCosTheta = angles.CosTheta();
+        double helPhi = angles.Phi();
+        return {helCosTheta,helPhi,PolarizationAngleReac};
+    }
 
 void calculate_columns(
     const char* input_filename,
@@ -133,6 +191,8 @@ void calculate_columns(
     bool isGenMC,
     const char* run_period="Spring_2020")
 {
+    int nThreads = std::stoi(std::getenv("SLURM_CPUS_PER_TASK"));
+    ROOT::EnableImplicitMT(nThreads);
     int maxL=8;
     std::cout << "========================================" << std::endl;
     std::cout << "Calculating angles from FSRoot tree" << std::endl;
@@ -141,16 +201,15 @@ void calculate_columns(
     std::cout << "Final State:   " << final_state << std::endl;
     std::cout << "is gen MC?      " << isGenMC << std::endl;
     std::cout << "========================================" << std::endl;
+    std::vector<std::string> columns_to_save = {"PolarizationAngleLab","labCosTheta","labPhi","helCosTheta","helPhi","PolarizationAngleReac","BeamEnergy","gjCosTheta","gjPhi","VanHoveOmega","VanHoveX","VanHoveY","PolarizationDegree","BaryonResonanceMass2","BaryonResonanceMass3","MesonResonanceMass","MandelstamNegT","Weight"};
     
-    bool ks_sideband = false;
-    bool use_chi2diff = false;
+    bool is_kskl = (std::string(final_state) == "kskl");
+    bool is_kpkm = (std::string(final_state) == "kpkm");
     std::string tree_name_str;
-    if(std::string(final_state) == "kskl") {
+    if (is_kskl){
         tree_name_str = "ntFSGlueX_100_1000";
-        ks_sideband = true;
-    } else if(std::string(final_state) == "kpkm") {
+    } else if (is_kpkm) {
         tree_name_str = "ntFSGlueX_100_110000";
-        use_chi2diff=true;
     }
     const char* tree_name = tree_name_str.c_str();
 
@@ -185,355 +244,106 @@ void calculate_columns(
             return;
         }
     }
-    // Create output file
-    TFile* output_file = TFile::Open(output_filename, "RECREATE");
-    if (!output_file || output_file->IsZombie()) {
-        std::cerr << "Error: Cannot create output file " << output_filename << std::endl;
-        input_file->Close();
-        return;
+    if (friend_tree) {
+        input_tree->AddFriend(friend_tree);
     }
+    ROOT::RDataFrame df(*input_tree);
+    ROOT::RDF::Experimental::AddProgressBar(df);
 
-    // Create output tree
-    TTree* output_tree = new TTree("decayAngles", "calculated decay angles for KKbar final states");
-
-    // ============================================
-    // Set up variables for input branches
-    // ============================================
-
-    std::cout<< "Setting up variables for input branches" << std::endl;
-
-    //For both genMC and accMC/data:
-
-    double EnP1 = -999.0, EnP2 = -999.0, EnP3 = -999.0, EnPB = -999.0;
-    double PxP1 = -999.0, PxP2 = -999.0, PxP3 = -999.0, PxPB = -999.0;
-    double PyP1 = -999.0, PyP2 = -999.0, PyP3 = -999.0, PyPB = -999.0;
-    double PzP1 = -999.0, PzP2 = -999.0, PzP3 = -999.0, PzPB = -999.0;
-    double Weight = 1.0;
-
-    //Only for accMC/data:
-
-    double REnP1 = -999.0, REnP2 = -999.0, REnP3 = -999.0, REnPB = -999.0;
-    double RPxP1 = -999.0, RPxP2 = -999.0, RPxP3 = -999.0, RPxPB = -999.0;
-    double RPyP1 = -999.0, RPyP2 = -999.0, RPyP3 = -999.0, RPyPB = -999.0;
-    double RPzP1 = -999.0, RPzP2 = -999.0, RPzP3 = -999.0, RPzPB = -999.0;
-    double Chi2NDF = -999.0;
-    int Chi2NDFpipi = -999;
-    double RFDeltaT = -999.0;
-    double AccidentalScale = -999.0;
-    double KSFlightSignificance = -999.0;
-    double ProtonVertexZ = -999.0;
-
-    // ============================================
-    // Set up variables for output branches
-    // ============================================
-
-    std::cout<< "Setting up variables for output branches" << std::endl;
-
-    // For both genMC and accMC/data:
-
-    double PolarizationDegree = -999.0;
-    double MandelstamNegT = 999.0;
-    double MesonResonanceMass = -999.0;
-    double BaryonResonanceMass2 = -999.0;
-    double BaryonResonanceMass3 = -999.0;
-
-    double PolarizationAngleReac = -999.0;
-    double helCosTheta = -999.0;
-    double helPhi = -999.0;
-    double gjCosTheta = -999.0;
-    double gjPhi = -999.0;
-
-    double PolarizationAngleLab = -999.0;
-    double labCosTheta = -999.0;
-    double labPhi=-999.0;
-
-    double VanHoveX = -999.0;
-    double VanHoveY = -999.0;
-    double VanHoveOmega = -999.0;
-
-    std::vector<double> d;
-    d.resize((maxL+1)*(maxL+2)/2);
-    std::vector<double> cosMphis;
-    cosMphis.resize(maxL+1);
-
-    //Only for accMC/data:
-
-    double MissingMass = -999.0;
-    double Chi2pipiMinusChi2KK = -999.0;
-    double NumUnusedShowers = -999.0;
-    double NumUnusedTracks = -999.0;
-    
-    int Chi2DOFRankGlobal = -999;
-    int Chi2DOFRank = -999;
-    double KSMass = -999.0;
-
-    // ============================================
-    // Setting Input Branch Addresses
-    // ============================================
-
-    std::cout<< "Setting input branch addresses" << std::endl;
-
-    input_tree->SetBranchAddress("PolarizationAngle", &PolarizationAngleLab);
+    ROOT::RDF::RNode data = df;
     if (!isGenMC) {
-        input_tree->SetBranchAddress("RVzP1",&ProtonVertexZ);
-        input_tree->SetBranchAddress("EnPB", &EnPB);
-        input_tree->SetBranchAddress("PxPB", &PxPB);
-        input_tree->SetBranchAddress("PyPB", &PyPB);
-        input_tree->SetBranchAddress("PzPB", &PzPB);
-        input_tree->SetBranchAddress("EnP1", &EnP1);
-        input_tree->SetBranchAddress("PxP1", &PxP1);
-        input_tree->SetBranchAddress("PyP1", &PyP1);
-        input_tree->SetBranchAddress("PzP1", &PzP1);
-        input_tree->SetBranchAddress("EnP2", &EnP2);
-        input_tree->SetBranchAddress("PxP2", &PxP2);
-        input_tree->SetBranchAddress("PyP2", &PyP2);
-        input_tree->SetBranchAddress("PzP2", &PzP2);
-        input_tree->SetBranchAddress("REnPB", &REnPB);
-        input_tree->SetBranchAddress("RPxPB", &RPxPB);
-        input_tree->SetBranchAddress("RPyPB", &RPyPB);
-        input_tree->SetBranchAddress("RPzPB", &RPzPB);
-        input_tree->SetBranchAddress("REnP1", &REnP1);
-        input_tree->SetBranchAddress("RPxP1", &RPxP1);
-        input_tree->SetBranchAddress("RPyP1", &RPyP1);
-        input_tree->SetBranchAddress("RPzP1", &RPzP1);
-        input_tree->SetBranchAddress("REnP2", &REnP2);
-        input_tree->SetBranchAddress("RPxP2", &RPxP2);
-        input_tree->SetBranchAddress("RPyP2", &RPyP2);
-        input_tree->SetBranchAddress("RPzP2", &RPzP2);
-        input_tree->SetBranchAddress("AccidentalScale",&AccidentalScale);
-        input_tree->SetBranchAddress("RFDeltaT",&RFDeltaT);
-        input_tree->SetBranchAddress("NumUnusedTracks",&NumUnusedTracks);
-        input_tree->SetBranchAddress("NumNeutralHypos",&NumUnusedShowers);
-        input_tree->SetBranchAddress("Chi2DOF",&Chi2NDF);
-        friend_tree->SetBranchAddress("Chi2DOFRank",&Chi2DOFRank);
-        friend_tree->SetBranchAddress("Chi2DOFRankGlobal",&Chi2DOFRankGlobal);
-        if (use_chi2diff) {
-            friend_tree->SetBranchAddress("Chi2DOFRankVarBestOther", &Chi2NDFpipi);
+        data = data.Filter("Chi2DOFRank==1");
+        data = data.Filter("fabs(RFDeltaT)<2 || (fabs(RFDeltaT)>6&&fabs(RFDeltaT)<14)").Define("Weight","(fabs(RFDeltaT)<2) ? 1.0 : -0.25*AccidentalScale");
+        if (is_kpkm) {
+            data = data
+                        .Filter("Chi2DOFRankGlobal == 1")
+                        .Define("Chi2pipiMinusChi2KK","(double(Chi2DOFRankVarBestOther)/1000.)-Chi2DOF")
+                        .Define("MissingMassSquared","pow(REnPB+0.938272-(REnP1+REnP2+REnP3),2)-pow(RPxPB-(RPxP1+RPxP2+RPxP3),2)-pow(RPyPB-(RPyP1+RPyP2+RPyP3),2)-pow(RPzPB-(RPzP1+RPzP2+RPzP3),2)");
+            columns_to_save.push_back("Chi2pipiMinusChi2KK");
+            columns_to_save.push_back("MissingMassSquared");
+        } else if (is_kskl) {
+            data = data
+                        .Define("KSMass","sqrt(EnP2*EnP2 - PxP2*PxP2 - PyP2*PyP2 - PzP2*PzP2)")
+                        .Filter("fabs(KSMass-0.5)<0.02 || (fabs(KSMass-0.5)>0.04 && fabs(KSMass-0.5) < 0.06)")
+                        .Redefine("Weight","(fabs(KSMass-0.5)>0.04 && fabs(KSMass-0.5) < 0.06) ? -1.0*Weight : Weight")
+                        .Define("PxP3", "PxPB - PxP1 - PxP2")
+                        .Define("PyP3", "PyPB - PyP1 - PyP2")
+                        .Define("PzP3", "PzPB - PzP1 - PzP2")
+                        .Define("EnP3","0.938 + EnPB - EnP1 - EnP2")
+                        .Define("MissingMass","sqrt(pow(((REnPB+0.938272)-(REnP1+REnP2)),2)-pow(((RPxPB+0.0)-(RPxP1+RPxP2)),2)-pow(((RPyPB+0.0)-(RPyP1+RPyP2)),2)-pow(((RPzPB+0.0)-(RPzP1+RPzP2)),2))")
+                        .Alias("KSFlightSignificance","VeeLSigmaP2");
+            columns_to_save.push_back("KSFlightSignificance");
+            columns_to_save.push_back("MissingMass");
+            columns_to_save.push_back("KSMass");
         }
-        if (ks_sideband) {
-            input_tree->SetBranchAddress("VeeLSigmaP2",&KSFlightSignificance);
-        }
-        if (std::string(final_state) == "kpkm") {
-            input_tree->SetBranchAddress("EnP3", &EnP3);
-            input_tree->SetBranchAddress("PxP3", &PxP3);
-            input_tree->SetBranchAddress("PyP3", &PyP3);
-            input_tree->SetBranchAddress("PzP3", &PzP3);
-            input_tree->SetBranchAddress("REnP3", &REnP3);
-            input_tree->SetBranchAddress("RPxP3", &RPxP3);
-            input_tree->SetBranchAddress("RPyP3", &RPyP3);
-            input_tree->SetBranchAddress("RPzP3", &RPzP3);
-        }
+        columns_to_save.push_back("RFDeltaT");
+        data = data
+                    .Alias("ProtonVertexZ","RVzP1")
+                    .Alias("NumUnusedShowers","NumNeutralHypos")
+                    .Alias("Chi2NDF","Chi2DOF");
+        columns_to_save.push_back("ProtonVertexZ");
+        columns_to_save.push_back("NumUnusedShowers");
+        columns_to_save.push_back("Chi2NDF");
+        columns_to_save.push_back("NumUnusedTracks");
     } else {
-        input_tree->SetBranchAddress("MCEnPB", &EnPB);
-        input_tree->SetBranchAddress("MCPxPB", &PxPB);
-        input_tree->SetBranchAddress("MCPyPB", &PyPB);
-        input_tree->SetBranchAddress("MCPzPB", &PzPB);
-        input_tree->SetBranchAddress("MCEnP1", &EnP1);
-        input_tree->SetBranchAddress("MCPxP1", &PxP1);
-        input_tree->SetBranchAddress("MCPyP1", &PyP1);
-        input_tree->SetBranchAddress("MCPzP1", &PzP1);
-        input_tree->SetBranchAddress("MCEnP2", &EnP2);
-        input_tree->SetBranchAddress("MCPxP2", &PxP2);
-        input_tree->SetBranchAddress("MCPyP2", &PyP2);
-        input_tree->SetBranchAddress("MCPzP2", &PzP2);
-        if (std::string(final_state) == "kpkm") {
-            input_tree->SetBranchAddress("MCEnP3", &EnP3);
-            input_tree->SetBranchAddress("MCPxP3", &PxP3);
-            input_tree->SetBranchAddress("MCPyP3", &PyP3);
-            input_tree->SetBranchAddress("MCPzP3", &PzP3);
+        data = data
+                .Alias("EnPB","MCEnPB")
+                .Alias("PxPB","MCPxPB")
+                .Alias("PyPB","MCPyPB")
+                .Alias("PzPB","MCPzPB")
+                .Alias("EnP1","MCEnP1")
+                .Alias("PxP1","MCPxP1")
+                .Alias("PyP1","MCPyP1")
+                .Alias("PzP1","MCPzP1")
+                .Alias("EnP2","MCEnP2")
+                .Alias("PxP2","MCPxP2")
+                .Alias("PyP2","MCPyP2")
+                .Alias("PzP2","MCPzP2")
+                .Define("Weight","1.0");
+        if (!is_kskl) {
+            data = data
+                .Alias("EnP3","MCEnP3")
+                .Alias("PxP3","MCPxP3")
+                .Alias("PyP3","MCPyP3")
+                .Alias("PzP3","MCPzP3");
+        } else {
+            data = data.Define("PxP3", "PxPB - PxP1 - PxP2").Define("PyP3","PyPB - PyP1 - PyP2").Define("PzP3","PzPB - PzP1 - PzP2").Define("EnP3","0.938 + EnPB - EnP1 - EnP2");
         }
     }
-
-    // ============================================
-    // Set up output branches
-    // ============================================
-
-    std::cout<< "Setting up output branches" << std::endl;
-
-    // For both genMC and accMC/data:
-
-    output_tree->Branch("PolarizationAngleReac", &PolarizationAngleReac, "PolarizationAngleReac/D");
-    output_tree->Branch("MandelstamNegT", &MandelstamNegT, "MandelstamNegT/D");
-    output_tree->Branch("PolarizationDegree", &PolarizationDegree, "PolarizationDegree/D");
-
-    output_tree->Branch("helCosTheta", &helCosTheta, "helCosTheta/D");
-    output_tree->Branch("helPhi", &helPhi, "helPhi/D");
-    output_tree->Branch("gjCosTheta", &gjCosTheta, "gjCosTheta/D");
-    output_tree->Branch("gjPhi", &gjPhi, "gjPhi/D");
-
-    output_tree->Branch("BaryonResonanceMass2", &BaryonResonanceMass2, "BaryonResonanceMass2/D");
-    output_tree->Branch("BaryonResonanceMass3", &BaryonResonanceMass3, "BaryonResonanceMass3/D");
-    output_tree->Branch("MesonResonanceMass", &MesonResonanceMass, "MesonResonanceMass/D");
-
-    output_tree->Branch("BeamEnergy", &EnPB, "BeamEnergy/D");
-    
-    output_tree->Branch("PolarizationAngleLab", &PolarizationAngleLab, "PolarizationAngleLab/D");
-    output_tree->Branch("labCosTheta",&labCosTheta, "labCosTheta/D");
-    output_tree->Branch("labPhi",&labPhi, "labPhi/D");
-
-    output_tree->Branch("VanHoveX",&VanHoveX, "VanHoveX/D");
-    output_tree->Branch("VanHoveY",&VanHoveY, "VanHoveY/D");
-    output_tree->Branch("VanHoveOmega",&VanHoveOmega, "VanHoveOmega/D");
-
-    for (int L = 0; L<= maxL; L++) {
-        output_tree->Branch(TString::Format("cos_%iphi", L),&cosMphis[L],TString::Format("cos_%iphi/D", L));
-        for (int M = 0; M <= L; M++) {
-            int index = M+L*(L+1)/2;
-            output_tree->Branch(TString::Format("d_%i_%i_0", L,M),&d[index], TString::Format("d_%i_%i_0/D", L,M));
-        }
-    }
-    output_tree->Branch("Weight", &Weight,"Weight/D");
-
-    // Only for data/accMC:
-    
-    if (!isGenMC) {
-        output_tree->Branch("ProtonVertexZ",&ProtonVertexZ,"ProtonVertexZ/D");
-        output_tree->Branch("NumUnusedShowers",&NumUnusedShowers,"NumUnusedShowers/D");
-        output_tree->Branch("NumUnusedTracks",&NumUnusedTracks,"NumUnusedTracks/D");
-        output_tree->Branch("Chi2NDF",&Chi2NDF, "Chi2NDF/D");
-        output_tree->Branch("RFDeltaT",&RFDeltaT, "RFDeltaT/D");
-        if (ks_sideband) {
-            output_tree->Branch("KSFlightSignificance",&KSFlightSignificance,"KSFlightSignificance/D");
-            output_tree->Branch("MissingMass",&MissingMass,"MissingMass/D");
-            output_tree->Branch("KSMass",&KSMass,"KSMass/D");
-        }
-        if (use_chi2diff) {
-            output_tree->Branch("Chi2pipiMinusChi2KK", &Chi2pipiMinusChi2KK, "Chi2pipiMinusChi2KK/D");
-        }
-    }
-    
-    
-
-    // ============================================
-    // Loop over events and fill output tree
-    // ============================================
-
-    std::cout<< "Beginning event loop" << std::endl;
-
-    Long64_t nEntries = input_tree->GetEntries();
-    Long64_t percent_of_nEntries = nEntries/100;
-    if (!isGenMC) {
-        Long64_t nEntries_friend = friend_tree->GetEntries();
-        if (nEntries != nEntries_friend) {
-            std::cout << "Mismatch between friend entries and tree entries. Main tree has " << nEntries << " entries. Friend Tree has " << nEntries_friend << " entries." << std::endl;
-            return;
-        }
-    }
-    std::cout << "\nProcessing " << nEntries << " entries..." << std::endl;
-
-    for (Long64_t entry = 0; entry < nEntries; entry++) {
-        // Load entry
-        input_tree->GetEntry(entry);
-        if (entry % percent_of_nEntries == 0) {
-            std::cout << "Finished " << entry/percent_of_nEntries << "\% of entries" << std::endl;
-        }
-
-        // Skip events early on (if accMC or data) if their chi2 rank is not 1.
-        
-        if (!isGenMC) {
-            friend_tree->GetEntry(entry);
-            if (Chi2DOFRank != 1) {
-                continue;
-            }
-            if (use_chi2diff) {
-                Chi2pipiMinusChi2KK = (double(Chi2NDFpipi)/1000.)-Chi2NDF;
-                if (Chi2DOFRankGlobal != 1) {
-                    continue;
-                }
-            }
-        }
-
-        // Set up KL 4-vector if final state is kskl.
-
-        if (std::string(final_state) == "kskl") {
-            PxP3 = PxPB - PxP1 - PxP2;
-            PyP3 = PyPB - PyP1 - PyP2;
-            PzP3 = PzPB - PzP1 - PzP2;
-            EnP3 = 0.938 + EnPB - EnP1 - EnP2;
-            if (!isGenMC) {
-                MissingMass = sqrt(pow(((REnPB+0.938272)-(REnP1+REnP2)),2)-pow(((RPxPB+0.0)-(RPxP1+RPxP2)),2)-pow(((RPyPB+0.0)-(RPyP1+RPyP2)),2)-pow(((RPzPB+0.0)-(RPzP1+RPzP2)),2));
-                KSMass = sqrt(EnP2*EnP2 - PxP2*PxP2 - PyP2*PyP2 - PzP2*PzP2);
-            }
-        }
-        if (!isGenMC) {
-            Weight = 1.0;
-            if (abs(RFDeltaT) > 6 && abs(RFDeltaT) < 14) {
-                Weight *= -0.25*AccidentalScale;
-            } else if (abs(RFDeltaT) < 2) {
-                //Keep weight same
-            } else {
-                continue;
-            }
-            if (ks_sideband) {
-                if (abs(KSMass-0.5)<0.02) {
-                    // Keep weight same
-                } else if (abs(KSMass-0.5)>0.04 && abs(KSMass-0.5) < 0.06) {
-                    Weight *= -1.0;
-                } else {
-                    continue;
-                }
-            }
-        }
-
-        MesonResonanceMass = sqrt((EnP2+EnP3)*(EnP2+EnP3)-(PxP2+PxP3)*(PxP2+PxP3)-(PyP2+PyP3)*(PyP2+PyP3)-(PzP2+PzP3)*(PzP2+PzP3));
-        MandelstamNegT=-1*(pow(((0.938272)-(EnP1)),2)-pow(((0.0)-(PxP1)),2)-pow(((0.0)-(PyP1)),2)-pow(((0.0)-(PzP1)),2))+pow((pow(((EnPB+0.938272)-(EnP1)),2)-pow(((PxPB+0.0)-(PxP1)),2)-pow(((PyPB+0.0)-(PyP1)),2)-pow(((PzPB+0.0)-(PzP1)),2))/(2*(sqrt(pow(((EnPB+0.938272)),2)-pow(((PxPB+0.0)),2)-pow(((PyPB+0.0)),2)-pow(((PzPB+0.0)),2)))),2)-pow(sqrt(pow(FSMath::boostEnergy(0.0,0.0,0.0,0.938272,PxPB,PyPB,PzPB,EnPB+0.938272),2)-0.938*0.938)-sqrt(pow(FSMath::boostEnergy(PxP1,PyP1,PzP1,EnP1,PxPB,PyPB,PzPB,EnPB+0.938272),2)-0.938*0.938),2);
-        BaryonResonanceMass2 = sqrt((EnP1+EnP2)*(EnP1+EnP2)-(PxP1+PxP2)*(PxP1+PxP2)-(PyP1+PyP2)*(PyP1+PyP2)-(PzP2+PzP1)*(PzP2+PzP1));
-        BaryonResonanceMass3 = sqrt((EnP1+EnP3)*(EnP1+EnP3)-(PxP1+PxP3)*(PxP1+PxP3)-(PyP1+PyP3)*(PyP1+PyP3)-(PzP3+PzP1)*(PzP3+PzP1));
-        PolarizationDegree = get_polarization(PolarizationAngleLab, EnPB, run_period);
-
-        //Calculating van hove coordinates
-        VanHoveX = FSMath::vanHoveX(PxP1,PyP1,PzP1,EnP1,PxP2,PyP2,PzP2,EnP2,PxP3,PyP3,PzP3,EnP3);
-        VanHoveY = FSMath::vanHoveY(PxP1,PyP1,PzP1,EnP1,PxP2,PyP2,PzP2,EnP2,PxP3,PyP3,PzP3,EnP3);
-        VanHoveOmega = FSMath::vanHoveomega(PxP1,PyP1,PzP1,EnP1,PxP2,PyP2,PzP2,EnP2,PxP3,PyP3,PzP3,EnP3);
-        //Getting the helicity angles
-        TLorentzVector beam(PxPB, PyPB, PzPB, EnPB); 
-        TLorentzVector recoil(PxP1, PyP1, PzP1, EnP1);
-        TLorentzVector p1(PxP2, PyP2, PzP2, EnP2);
-        TLorentzVector p2(PxP3, PyP3, PzP3, EnP3);
-        TLorentzVector resonance = p1 + p2;
-        TLorentzRotation resonanceBoost( -resonance.BoostVector() );
-        TLorentzVector beam_res = resonanceBoost * beam;
-        TLorentzVector recoil_res = resonanceBoost * recoil;
-        TLorentzVector p1_res = resonanceBoost * p1;
-        // normal to the production plane
-        TVector3 y = (beam.Vect().Unit().Cross(-recoil.Vect().Unit())).Unit();
-        // choose helicity frame: z-axis opposite recoil proton in rho rest frame
-        TVector3 z = -1. * recoil_res.Vect().Unit();
-        TVector3 x = y.Cross(z).Unit();
-        TVector3 angles( (p1_res.Vect()).Dot(x),(p1_res.Vect()).Dot(y),(p1_res.Vect()).Dot(z) );
-        TVector3 eps(1.0, 0.0, 0.0); // reference beam polarization vector at 0 degrees
-        PolarizationAngleReac = std::fmod(atan2(y.Dot(eps), beam.Vect().Unit().Dot(eps.Cross(y))) + PolarizationAngleLab * 0.017453293+6.2832,6.2832);
-        helCosTheta = angles.CosTheta();
-        helPhi = angles.Phi();
-        gjCosTheta = FSMath::gjcostheta(PxP2, PyP2, PzP2, EnP2,PxP3, PyP3, PzP3, EnP3,PxPB, PyPB, PzPB, EnPB);
-        gjPhi = FSMath::gjphi(PxP2, PyP2, PzP2, EnP2, PxP3, PyP3, PzP3, EnP3,PxP1, PyP1, PzP1, EnP1,PxPB, PyPB, PzPB, EnPB);
-        labPhi = atan2(PyP2, PxP2);
-        labCosTheta = PzP2/sqrt(PxP2*PxP2+PyP2*PyP2+PzP2*PzP2);
-        for (int L = 0; L<= maxL; L++) {
-            cosMphis[L] = cos(L*helPhi);
-            for (int M = 0; M <= L; M++) {
-                int index = M+L*(L+1)/2;
-                d[index] = d_lm0(L,M,helCosTheta);
-            }
-        }
-        // Fill output tree
-        output_tree->Fill();
-    }
+    data = data
+            .Define("PolarizationAngleLab",TString::Format("adjust_polarization_angle(\"%s\",PolarizationAngle)",run_period).Data())
+            .Define("MesonResonanceMass","sqrt((EnP2+EnP3)*(EnP2+EnP3)-(PxP2+PxP3)*(PxP2+PxP3)-(PyP2+PyP3)*(PyP2+PyP3)-(PzP2+PzP3)*(PzP2+PzP3))")
+            .Define("MandelstamNegT","-1*(pow(((0.938272)-(EnP1)),2)-pow(((0.0)-(PxP1)),2)-pow(((0.0)-(PyP1)),2)-pow(((0.0)-(PzP1)),2))+pow((pow(((EnPB+0.938272)-(EnP1)),2)-pow(((PxPB+0.0)-(PxP1)),2)-pow(((PyPB+0.0)-(PyP1)),2)-pow(((PzPB+0.0)-(PzP1)),2))/(2*(sqrt(pow(((EnPB+0.938272)),2)-pow(((PxPB+0.0)),2)-pow(((PyPB+0.0)),2)-pow(((PzPB+0.0)),2)))),2)-pow(sqrt(pow(FSMath::boostEnergy(0.0,0.0,0.0,0.938272,PxPB,PyPB,PzPB,EnPB+0.938272),2)-0.938*0.938)-sqrt(pow(FSMath::boostEnergy(PxP1,PyP1,PzP1,EnP1,PxPB,PyPB,PzPB,EnPB+0.938272),2)-0.938*0.938),2)")
+            .Define("BaryonResonanceMass2","sqrt((EnP1+EnP2)*(EnP1+EnP2)-(PxP1+PxP2)*(PxP1+PxP2)-(PyP1+PyP2)*(PyP1+PyP2)-(PzP2+PzP1)*(PzP2+PzP1))")
+            .Define("BaryonResonanceMass3","sqrt((EnP1+EnP3)*(EnP1+EnP3)-(PxP1+PxP3)*(PxP1+PxP3)-(PyP1+PyP3)*(PyP1+PyP3)-(PzP3+PzP1)*(PzP3+PzP1))")
+            .Define("PolarizationDegree",TString::Format("get_polarization(PolarizationAngle, EnPB, \"%s\")",run_period).Data())
+            .Define("VanHoveX","FSMath::vanHoveX(PxP1,PyP1,PzP1,EnP1,PxP2,PyP2,PzP2,EnP2,PxP3,PyP3,PzP3,EnP3)")
+            .Define("VanHoveY","FSMath::vanHoveY(PxP1,PyP1,PzP1,EnP1,PxP2,PyP2,PzP2,EnP2,PxP3,PyP3,PzP3,EnP3)")
+            .Define("VanHoveOmega","FSMath::vanHoveomega(PxP1,PyP1,PzP1,EnP1,PxP2,PyP2,PzP2,EnP2,PxP3,PyP3,PzP3,EnP3)")
+            .Define("gjPhi","FSMath::gjphi(PxP2, PyP2, PzP2, EnP2, PxP3, PyP3, PzP3, EnP3,PxP1, PyP1, PzP1, EnP1,PxPB, PyPB, PzPB, EnPB)")
+            .Define("gjCosTheta","FSMath::gjcostheta(PxP2, PyP2, PzP2, EnP2,PxP3, PyP3, PzP3, EnP3,PxPB, PyPB, PzPB, EnPB)")
+            .Define("hel_angles","helicity_angles(PxPB, PyPB, PzPB, EnPB, PxP1, PyP1, PzP1, EnP1, PxP2, PyP2, PzP2, EnP2, PxP3, PyP3, PzP3, EnP3, PolarizationAngleLab)")
+            .Define("labPhi","atan2(PyP2, PxP2)")
+            .Define("labCosTheta","PzP2/sqrt(PxP2*PxP2+PyP2*PyP2+PzP2*PzP2)")
+            .Alias("BeamEnergy","EnPB")
+            .Define("helCosTheta","hel_angles[0]")
+            .Define("helPhi","hel_angles[1]")
+            .Define("PolarizationAngleReac","hel_angles[2]");
 
     // ============================================
     // Save and cleanup
     // ============================================
-
     std::cout << "\nWriting output file..." << std::endl;
-    output_file->cd();
-    output_tree->Write();
+    auto n_events = data.Count();
+    auto snap = data.Snapshot("decayAngles",output_filename,columns_to_save);
+
 
     std::cout << "\nOutput tree statistics:" << std::endl;
-    std::cout << "  Entries: " << output_tree->GetEntries() << std::endl;
-    std::cout << "  Branches: " << output_tree->GetListOfBranches()->GetEntries() << std::endl;
+    std::cout << "  Entries: " << *n_events << std::endl;
+    std::cout << "  Branches: " << columns_to_save.size() << std::endl;
 
-    output_file->Close();
     input_file->Close();
+    input_file_friend->Close();
 
     std::cout << "\nConversion complete!" << std::endl;
     std::cout << "Output file: " << output_filename << std::endl;
