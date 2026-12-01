@@ -227,8 +227,8 @@ void calculate_columns(
         input_file->Close();
         return;
     }
-    TFile* input_file_friend;
-    TTree* friend_tree;
+    TFile* input_file_friend = nullptr;
+    TTree* friend_tree = nullptr;
     //get friend tree
     if ( !isGenMC ) {
         input_file_friend= TFile::Open(TString::Format("%s.Chi2DOFRank",input_filename).Data(), "READ");
@@ -343,7 +343,10 @@ void calculate_columns(
     std::cout << "  Branches: " << columns_to_save.size() << std::endl;
 
     input_file->Close();
-    input_file_friend->Close();
+    if (input_file_friend) {
+        input_file_friend->Close();
+    }
+    
 
     std::cout << "\nConversion complete!" << std::endl;
     std::cout << "Output file: " << output_filename << std::endl;
