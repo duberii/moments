@@ -12,14 +12,17 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
     //Get analysis-specific information
     AnalysisInfo analysis_info = getAnalysisInfo(dataset_name);
     if (is_bootstrap) {
-        analysis_info.working_directory=TString::Format("%s%s/%i/bootstraps/%i",analysis_info.working_directory.Data(), dataset_name,maxL, bootstrap_number);
+        analysis_info.output_directory=TString::Format("%s/%s/%i/bootstraps/%i",analysis_info.working_directory.Data(), dataset_name,maxL, bootstrap_number);
     } else {
-        analysis_info.working_directory=TString::Format("%s%s/%i/full",analysis_info.working_directory.Data(), dataset_name,maxL);
+        analysis_info.output_directory=TString::Format("%s/%s/%i/full",analysis_info.working_directory.Data(), dataset_name,maxL);
     }
 
     //Create dataframe, filter, and define
     for ( TString file_label : analysis_info.independent_files) {
         std::cout << "Beginning to process " << file_label << std::endl;
+        if (analysis_info.copy_input_files) {
+            analysis_info.input_path=TString::Format("%s/%s/data_files",analysis_info.working_directory.Data(),dataset_name);
+        }
         ROOT::RDataFrame dataframe_data("decayAngles", analysis_info.input_path + "/data_" + file_label + ".root");
         ROOT::RDataFrame dataframe_accMC("decayAngles",analysis_info.input_path + "/accMC_" + file_label + ".root");
         ROOT::RDataFrame dataframe_genMC("decayAngles",analysis_info.input_path + "/genMC_" + file_label + ".root");
@@ -75,7 +78,7 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
         //open output file
         moments_df_data.ForeachSlot([mv_ptr_data](unsigned int thread_num, double PolarizationDegree, double helCosTheta, double helPhi, double PolarizationAngleReac, double MesonMass, double full_weight){mv_ptr_data->make_moments_by_event(thread_num,PolarizationDegree, helCosTheta, helPhi,PolarizationAngleReac, MesonMass, full_weight);},{"PolarizationDegree","helCosTheta","helPhi","PolarizationAngleReac","MesonResonanceMass","FullWeight"});
         mv_data.compile_thread_results();
-        std::unique_ptr<TFile> fout_data(TFile::Open(TString::Format("%s/data/moments_%s.root",analysis_info.working_directory.Data(),file_label.Data()),"RECREATE"));
+        std::unique_ptr<TFile> fout_data(TFile::Open(TString::Format("%s/data/moments_%s.root",analysis_info.output_directory.Data(),file_label.Data()),"RECREATE"));
         fout_data->cd();
         TH1D* massHist_data = massHistPtr_data.GetPtr();
         TH1D* baryonHist2_data = mass2HistPtr_data.GetPtr();
@@ -98,7 +101,7 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
 
         moments_df_accMC.ForeachSlot([mv_ptr_accMC](unsigned int thread_num, double PolarizationDegree, double helCosTheta, double helPhi, double PolarizationAngleReac, double MesonMass, double full_weight){mv_ptr_accMC->make_moments_by_event(thread_num,PolarizationDegree, helCosTheta, helPhi,PolarizationAngleReac, MesonMass, full_weight);},{"PolarizationDegree","helCosTheta","helPhi","PolarizationAngleReac","MesonResonanceMass","FullWeight"});
         mv_accMC.compile_thread_results();
-        std::unique_ptr<TFile> fout_accMC(TFile::Open(TString::Format("%s/accMC/moments_%s.root",analysis_info.working_directory.Data(),file_label.Data()),"RECREATE"));
+        std::unique_ptr<TFile> fout_accMC(TFile::Open(TString::Format("%s/accMC/moments_%s.root",analysis_info.output_directory.Data(),file_label.Data()),"RECREATE"));
         fout_accMC->cd();
         TH1D* massHist_accMC = massHistPtr_accMC.GetPtr();
         TH1D* baryonHist2_accMC = mass2HistPtr_accMC.GetPtr();
@@ -122,7 +125,7 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
 
         moments_df_genMC.ForeachSlot([mv_ptr_genMC](unsigned int thread_num, double PolarizationDegree, double helCosTheta, double helPhi, double PolarizationAngleReac, double MesonMass, double full_weight){mv_ptr_genMC->make_moments_by_event(thread_num,PolarizationDegree, helCosTheta, helPhi,PolarizationAngleReac, MesonMass, full_weight);},{"PolarizationDegree","helCosTheta","helPhi","PolarizationAngleReac","MesonResonanceMass","FullWeight"});
         mv_genMC.compile_thread_results();
-        std::unique_ptr<TFile> fout_genMC(TFile::Open(TString::Format("%s/genMC/moments_%s.root",analysis_info.working_directory.Data(), file_label.Data()),"RECREATE"));
+        std::unique_ptr<TFile> fout_genMC(TFile::Open(TString::Format("%s/genMC/moments_%s.root",analysis_info.output_directory.Data(), file_label.Data()),"RECREATE"));
         fout_genMC->cd();
         TH1D* massHist_genMC = massHistPtr_genMC.GetPtr();
         TH1D* baryonHist2_genMC = mass2HistPtr_genMC.GetPtr();
@@ -154,7 +157,7 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
         acceptance_matrix.makeMatrix();
 
         //open output file
-        std::unique_ptr<TFile> acceptance_matrix_fout(TFile::Open(TString::Format("%s/accMC/acceptance_matrix_%s.root",analysis_info.working_directory.Data(),file_label.Data()),"RECREATE"));
+        std::unique_ptr<TFile> acceptance_matrix_fout(TFile::Open(TString::Format("%s/accMC/acceptance_matrix_%s.root",analysis_info.output_directory.Data(),file_label.Data()),"RECREATE"));
         acceptance_matrix_fout->cd();
         std::vector<TMatrixD> inverse_acceptance_matrices;
         inverse_acceptance_matrices.reserve(acceptance_matrix.acceptance_matrices.size());
@@ -260,7 +263,7 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
             }
         }
         std::cout << "saving acceptance corrected moments" << std::endl;
-        fout_data.reset(TFile::Open(TString::Format("%s/data/moments_%s.root",analysis_info.working_directory.Data(),file_label.Data()),"UPDATE"));
+        fout_data.reset(TFile::Open(TString::Format("%s/data/moments_%s.root",analysis_info.output_directory.Data(),file_label.Data()),"UPDATE"));
         fout_data->cd();
         for (int alpha=0; alpha < 3; alpha++) {
             for (int L=0; L <= maxL; L++) {
@@ -282,7 +285,7 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
         fout_data->Close();
         fout_data.reset();
 
-        fout_accMC.reset(TFile::Open(TString::Format("%s/accMC/moments_%s.root",analysis_info.working_directory.Data(),file_label.Data()),"UPDATE"));
+        fout_accMC.reset(TFile::Open(TString::Format("%s/accMC/moments_%s.root",analysis_info.output_directory.Data(),file_label.Data()),"UPDATE"));
         fout_accMC->cd();
         for (int alpha=0; alpha < 3; alpha++) {
             for (int L=0; L <= maxL; L++) {

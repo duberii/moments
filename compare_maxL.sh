@@ -32,11 +32,24 @@ for i in ${all_L_to_compare}; do
     counter+=1
 done
 maxL_vector="${maxL_vector}}"
-output_directory="/N/u/rdube/Quartz/work/moments_workflow/results"
-working_directory="/N/scratch/rdube"
 
 echo "Comparing maxL=${all_L_to_compare}"
 echo "MaxL is ${max_L_in_list}"
+
+g++ -std=c++17 -O2 -o /N/u/rdube/Quartz/work/moments_workflow/analysis_info -I"$(root-config --incdir)" -I"${FSROOT}" /N/u/rdube/Quartz/work/moments_workflow/analysis_info.C $(root-config --libs)
+
+copy_input_files=$(/N/u/rdube/Quartz/work/moments_workflow/analysis_info "${dataset}" "copy_input_files")
+output_directory=$(/N/u/rdube/Quartz/work/moments_workflow/analysis_info "${dataset}" "output_directory")
+working_directory=$(/N/u/rdube/Quartz/work/moments_workflow/analysis_info "${dataset}" "working_directory")
+
+if $copy_input_files; then
+    mkdir -p ${working_directory}/${dataset}/data_files
+    while IFS= read -r input_file; do
+        file_name=$(basename "${input_file}")
+        echo "copying ${file_name} from ${input_file} to ${working_directory}/${dataset}/data_files/${file_name}"
+        cp ${input_file} ${working_directory}/${dataset}/data_files/${file_name}
+    done < <(/N/u/rdube/Quartz/work/moments_workflow/analysis_info "${dataset}" "independent_files")
+fi
 
 root -b -q -x -e ".L /N/u/rdube/Quartz/work/moments_workflow/aggregate_results.C+" -e ".L /N/u/rdube/Quartz/work/moments_workflow/comparison_plots.C+" -e ".L /N/u/rdube/Quartz/work/moments_workflow/maxL_comparison_plots.C+" -e ".L /N/u/rdube/Quartz/work/moments_workflow/single_step_calculate_moments.C" -e ".L /N/u/rdube/Quartz/work/moments_workflow/single_step_calculate_moments_parasite.C" || exit 1
 

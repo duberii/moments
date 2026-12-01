@@ -87,9 +87,10 @@ class AnalysisInfo {
     AnalysisInfo() = default;
     TString input_path;
     std::vector<TString> independent_files;
-    TString output_path;
+    TString output_directory;
     TString tree_name;
     TString working_directory;
+    bool copy_input_files;
 
     std::map<TString,double> luminosities;
     bool use_luminosities;
@@ -109,9 +110,10 @@ class AnalysisInfo {
 AnalysisInfo getAnalysisInfo(std::string dataset_name) {
     AnalysisInfo analysis_info;
     analysis_info.tree_name = "decayAngles";
-    analysis_info.output_path = "/N/u/rdube/Quartz/work/moments_workflow/results/";
-    analysis_info.working_directory = "/N/scratch/rdube/";
+    analysis_info.output_directory = "/N/u/rdube/Quartz/work/moments_workflow/results";
+    analysis_info.working_directory = "/N/scratch/rdube";
     analysis_info.branching_fraction=1.0;
+    analysis_info.copy_input_files = true;
     if (dataset_name == "kpkm_highM") {
         analysis_info.independent_files  = {"kpkm_pol0","kpkm_pol45","kpkm_pol90","kpkm_pol135"};
         analysis_info.input_path = "/N/slate/rdube/moments/kpkm/highM";
@@ -237,8 +239,8 @@ AnalysisInfo getAnalysisInfo(std::string dataset_name) {
         std::cout << "Analysis name not found." << std::endl;
     }
     return analysis_info;
-
 }
+
 std::vector<std::pair<TString, TString>> get_columns_to_define(int maxL, std::string frame, bool is_bootstrap)
 {
     std::vector<std::pair<TString, TString>> columns_to_define;
@@ -409,7 +411,7 @@ void draw_on_same_canvas(std::vector<TH1D*> hists, std::vector<TString> hist_nam
     legend->Draw();
     fout->cd();
     canvas->Write(fig_name);
-    canvas->SaveAs(TString::Format("%s%s.png", output_directory_base.Data(), fig_name.Data()));
+    canvas->SaveAs(TString::Format("%s/%s.png", output_directory_base.Data(), fig_name.Data()));
 }
 
 void draw_on_same_canvas_with_statistical_errors(std::vector<TH1D*> hists, std::vector<TH1D*> hists_statistical,std::vector<TString> hist_names, TString fig_name, TFile* fout, TCanvas* canvas, TString output_directory_base) {
@@ -452,7 +454,7 @@ void draw_on_same_canvas_with_statistical_errors(std::vector<TH1D*> hists, std::
     legend->Draw();
     fout->cd();
     canvas->Write(fig_name);
-    canvas->SaveAs(TString::Format("%s%s.png", output_directory_base.Data(), fig_name.Data()));
+    canvas->SaveAs(TString::Format("%s/%s.png", output_directory_base.Data(), fig_name.Data()));
 }
 
 void makeDir(TString dirString)

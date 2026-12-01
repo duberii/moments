@@ -24,5 +24,10 @@ for i in ${all_L_to_compare}; do
 done
 
 root -b -q -e ".x /N/u/rdube/Quartz/work/moments_workflow/maxL_comparison_plots.C+(\"${dataset}\",std::vector<int>(${maxL_vector}))" > "${working_directory}/${dataset}/maxL_compare.out" 2>&1
+copy_input_files=$(/N/u/rdube/Quartz/work/moments_workflow/analysis_info "${dataset}" "copy_input_files")
+working_directory=$(/N/u/rdube/Quartz/work/moments_workflow/analysis_info "${dataset}" "working_directory")
 
+if $copy_input_files; then
+    rm -rf ${working_directory}/${dataset}/data_files
+fi
 mv "${working_directory}/${dataset}" "${output_directory}/${dataset}"

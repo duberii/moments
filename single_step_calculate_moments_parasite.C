@@ -9,11 +9,11 @@ void single_step_calculate_moments_parasite(const char* dataset_name, int maxL, 
     AnalysisInfo analysis_info = getAnalysisInfo(dataset_name);
     TString parasite_input_path;
     if (is_bootstrap) {
-        parasite_input_path=TString::Format("%s%s/%i/bootstraps/%i", analysis_info.working_directory.Data(), dataset_name, largest_L, bootstrap_number);
-        analysis_info.working_directory=TString::Format("%s%s/%i/bootstraps/%i", analysis_info.working_directory.Data(), dataset_name, maxL, bootstrap_number);
+        parasite_input_path=TString::Format("%s/%s/%i/bootstraps/%i", analysis_info.working_directory.Data(), dataset_name, largest_L, bootstrap_number);
+        analysis_info.working_directory=TString::Format("%s/%s/%i/bootstraps/%i", analysis_info.working_directory.Data(), dataset_name, maxL, bootstrap_number);
     } else {
-        parasite_input_path=TString::Format("%s%s/%i/full",analysis_info.working_directory.Data(), dataset_name, largest_L);
-        analysis_info.working_directory=TString::Format("%s%s/%i/full", analysis_info.working_directory.Data(), dataset_name, maxL);
+        parasite_input_path=TString::Format("%s/%s/%i/full",analysis_info.working_directory.Data(), dataset_name, largest_L);
+        analysis_info.working_directory=TString::Format("%s/%s/%i/full", analysis_info.working_directory.Data(), dataset_name, maxL);
     }
     for ( TString file_label : analysis_info.independent_files) {
 
