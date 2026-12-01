@@ -18,7 +18,7 @@ void aggregate_results(const char* dataset_name, int maxL, int num_bootstraps) {
 
         for ( TString data_type : {"data","accMC","genMC"}) {
             std::cout << "   - " << data_type << std::endl;
-            std::unique_ptr<TFile> main_file = std::unique_ptr<TFile>(TFile::Open(TString::Format("%s%s/%i/full/%s/moments_%s.root", analysis_info.output_path.Data(), dataset_name, maxL, data_type.Data(), file_label.Data()),"UPDATE"));
+            std::unique_ptr<TFile> main_file = std::unique_ptr<TFile>(TFile::Open(TString::Format("%s%s/%i/full/%s/moments_%s.root", analysis_info.working_directory.Data(), dataset_name, maxL, data_type.Data(), file_label.Data()),"UPDATE"));
             
             std::vector<std::vector<double>> means = std::vector<std::vector<double>>(dimension,std::vector<double>(analysis_info.n_bins));
             std::vector<std::vector<double>> means_raw = std::vector<std::vector<double>>(dimension,std::vector<double>(analysis_info.n_bins));
@@ -60,7 +60,7 @@ void aggregate_results(const char* dataset_name, int maxL, int num_bootstraps) {
             std::vector<std::vector<double>> std_devs_raw_acceptance_corrected = std::vector<std::vector<double>>(dimension,std::vector<double>(analysis_info.n_bins));
             
             for (int bootstrap_number = 0; bootstrap_number < num_bootstraps; bootstrap_number++) {
-                std::unique_ptr<TFile> bootstrap_file = std::unique_ptr<TFile>(TFile::Open(TString::Format("%s%s/%i/bootstraps/%i/%s/moments_%s.root", analysis_info.output_path.Data(), dataset_name, maxL, bootstrap_number, data_type.Data(), file_label.Data()),"READ"));
+                std::unique_ptr<TFile> bootstrap_file = std::unique_ptr<TFile>(TFile::Open(TString::Format("%s%s/%i/bootstraps/%i/%s/moments_%s.root", analysis_info.working_directory.Data(), dataset_name, maxL, bootstrap_number, data_type.Data(), file_label.Data()),"READ"));
                 for (int alpha = 0; alpha <3; alpha++) {
                     for (int L =0; L <= maxL; L++) {
                         for (int M =0; M <= L; M++) { 
@@ -123,13 +123,16 @@ void aggregate_results(const char* dataset_name, int maxL, int num_bootstraps) {
                     }
                 }
             }
-            //Do an inverse-variance weighted sum of the results for the different polarization angles
+            main_file->Close();
+        }
+        //Do an inverse-variance weighted sum of the results for the different polarization angles
+        for ( TString data_type : {"data","accMC","genMC"}) {
             std::vector<std::unique_ptr<TFile>> fins;
-            std::unique_ptr<TFile> fout(TFile::Open(TString::Format("%s%s/%i/full/%s/moments.root", analysis_info.output_path.Data(), dataset_name, maxL, data_type.Data()),"UPDATE"));
+            std::unique_ptr<TFile> fout(TFile::Open(TString::Format("%s%s/%i/full/%s/moments.root", analysis_info.working_directory.Data(), dataset_name, maxL, data_type.Data()),"UPDATE"));
             for ( TString file_label : analysis_info.independent_files) {
-                fins.emplace_back(TFile::Open(TString::Format("%s%s/%i/full/%s/moments_%s.root", analysis_info.output_path.Data(), dataset_name, maxL, data_type.Data(), file_label.Data()),"READ"));
+                fins.emplace_back(TFile::Open(TString::Format("%s%s/%i/full/%s/moments_%s.root", analysis_info.working_directory.Data(), dataset_name, maxL, data_type.Data(), file_label.Data()),"READ"));
                 if (fins.back() == nullptr) {
-                    std::cout << TString::Format("%s%s/%i/full/%s/moments_%s.root", analysis_info.output_path.Data(), dataset_name, maxL, data_type.Data(), file_label.Data()) << "does not exist" << std::endl;
+                    std::cout << TString::Format("%s%s/%i/full/%s/moments_%s.root", analysis_info.working_directory.Data(), dataset_name, maxL, data_type.Data(), file_label.Data()) << "does not exist" << std::endl;
                 }
             }
             for (int alpha = 0; alpha <3; alpha++) {
@@ -165,8 +168,7 @@ void aggregate_results(const char* dataset_name, int maxL, int num_bootstraps) {
                                         any_nonzero_errors = true;
                                     }
                                     sum_of_inverse_variances += pow(figs[i]->GetBinError(bin),-2);
-                                    weighted_sum += figs[i]->GetBinContent(bin)*pow(figs[i]->GetBinError(bin),-2);
-                                    
+                                    weighted_sum += figs[i]->GetBinContent(bin)*pow(figs[i]->GetBinError(bin),-2);            
                                 }
                                 if (!any_nonzero_errors) {
                                     fig_full->SetBinError(bin,0);
@@ -208,6 +210,7 @@ void aggregate_results(const char* dataset_name, int maxL, int num_bootstraps) {
             fout->Close();
         }
     }
+}
 
         /*
 
@@ -221,13 +224,13 @@ void aggregate_results(const char* dataset_name, int maxL, int num_bootstraps) {
         std::cout<< "Beginning to calculate std dev (statstical error) from bootstrapped files" << std::endl;
         std::vector<TMatrixD> inverse_acceptance_matrices;
         inverse_acceptance_matrices.reserve(analysis_info.n_bins);
-        TFile* acceptance_matrix_fin = TFile::Open(TString::Format("%s%s/%i/full/accMC/acceptance_matrix_%s.root", analysis_info.output_path.Data(), dataset_name, maxL, file_label.Data()),"READ");
+        TFile* acceptance_matrix_fin = TFile::Open(TString::Format("%s%s/%i/full/accMC/acceptance_matrix_%s.root", analysis_info.working_directory.Data(), dataset_name, maxL, file_label.Data()),"READ");
         for (int bin = 0; bin < analysis_info.n_bins; bin++) {
             TMatrixD* mtx = (TMatrixD*)acceptance_matrix_fin->Get(TString::Format("acceptanceMatrixInverse_%i",bin));
             inverse_acceptance_matrices.emplace_back(*mtx);
         }
         for (int bootstrap_number = 0; bootstrap_number < num_bootstraps; bootstrap_number++) {
-            std::unique_ptr<TFile> bootstrap_file = std::unique_ptr<TFile>(TFile::Open(TString::Format("%s%s/%i/bootstraps/%i/data/moments_%s.root", analysis_info.output_path.Data(), dataset_name, maxL, bootstrap_number, file_label.Data()),"READ"));
+            std::unique_ptr<TFile> bootstrap_file = std::unique_ptr<TFile>(TFile::Open(TString::Format("%s%s/%i/bootstraps/%i/data/moments_%s.root", analysis_info.working_directory.Data(), dataset_name, maxL, bootstrap_number, file_label.Data()),"READ"));
             std::vector<TMatrixD> moments_vectors_raw;
             for (int bin = 0; bin < analysis_info.n_bins; bin++) {
                 moments_vectors_raw.emplace_back(dimension,1);
@@ -280,6 +283,4 @@ void aggregate_results(const char* dataset_name, int maxL, int num_bootstraps) {
                 }
             }
     }
-
     */
-}

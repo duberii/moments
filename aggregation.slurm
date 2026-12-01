@@ -2,20 +2,27 @@
 #SBATCH --cpus-per-task=1
 #SBATCH --time=00:30:00
 #SBATCH -A r00039
+debug="${1}"
+output_directory="${2}"
+working_directory="${3}"
+dataset="${4}"
+n_bootstraps="${5}"
+maxL_vector="${6}"
+all_L_to_compare="${@:7}"
 
-dataset="${1}"
-n_bootstraps="${2}"
-maxL_vector="${3}"
-all_L_to_compare="${@:4}"
-output_directory="/N/u/rdube/Quartz/work/moments_workflow/results"
-mkdir -p ${output_directory}/${dataset}/maxL_comparison_plots
+mkdir -p ${working_directory}/${dataset}/maxL_comparison_plots
 
 for i in ${all_L_to_compare}; do
     if [[ ${n_bootstraps} -gt 0 ]]; then
-        root -b -q -e ".x /N/u/rdube/Quartz/work/moments_workflow/aggregate_results.C+(\"${dataset}\",${i},${n_bootstraps})" > "${output_directory}/${dataset}/${i}/full/logs/aggregation.out" 2>&1
+        root -b -q -e ".x /N/u/rdube/Quartz/work/moments_workflow/aggregate_results.C+(\"${dataset}\",${i},${n_bootstraps})" > "${working_directory}/${dataset}/${i}/full/logs/aggregation.out" 2>&1
     fi
-    mkdir -p "${output_directory}/${dataset}/${i}/acceptance_correcting_comparison_plots"
-    root -b -q -e ".x /N/u/rdube/Quartz/work/moments_workflow/comparison_plots.C+(\"${dataset}\", ${i})" > "${output_directory}/${dataset}/${i}/full/logs/comparison_plots.out" 2>&1
+    mkdir -p "${working_directory}/${dataset}/${i}/comparison_plots"
+    root -b -q -e ".x /N/u/rdube/Quartz/work/moments_workflow/comparison_plots.C+(\"${dataset}\", ${i})" > "${working_directory}/${dataset}/${i}/full/logs/comparison_plots.out" 2>&1
+    if ! ${debug}; then
+        rm -rf ${working_directory}/${dataset}/${i}/bootstraps
+    fi
 done
 
-root -b -q -e ".x /N/u/rdube/Quartz/work/moments_workflow/maxL_comparison_plots.C+(\"${dataset}\",std::vector<int>(${maxL_vector}))" > "${output_directory}/${dataset}/maxL_compare.out" 2>&1
+root -b -q -e ".x /N/u/rdube/Quartz/work/moments_workflow/maxL_comparison_plots.C+(\"${dataset}\",std::vector<int>(${maxL_vector}))" > "${working_directory}/${dataset}/maxL_compare.out" 2>&1
+
+mv "${working_directory}/${dataset}" "${output_directory}/${dataset}"

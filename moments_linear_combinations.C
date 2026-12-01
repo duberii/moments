@@ -116,9 +116,9 @@ void calculate_measured_moments(const char* dataset_name, const char* data_type,
 
     AnalysisInfo analysis_info = getAnalysisInfo(dataset_name);
     if (is_bootstrap) {
-        analysis_info.output_path=TString::Format("%s%s/%i/bootstrap_%i/%s/",analysis_info.output_path.Data(), dataset_name,maxL, bootstrap_number, data_type);
+        analysis_info.working_directory=TString::Format("%s%s/%i/bootstrap_%i/%s/",analysis_info.working_directory.Data(), dataset_name,maxL, bootstrap_number, data_type);
     } else {
-        analysis_info.output_path=TString::Format("%s%s/%i/full/%s/",analysis_info.output_path.Data(), dataset_name,maxL, data_type);
+        analysis_info.working_directory=TString::Format("%s%s/%i/full/%s/",analysis_info.working_directory.Data(), dataset_name,maxL, data_type);
     }
     TString fin_path;
     TString additional_cuts = "";
@@ -152,7 +152,7 @@ void calculate_measured_moments(const char* dataset_name, const char* data_type,
     }
 
     //open output file
-    std::unique_ptr<TFile> fout(TFile::Open(analysis_info.output_path + "moments.root","RECREATE"));
+    std::unique_ptr<TFile> fout(TFile::Open(analysis_info.working_directory + "moments.root","RECREATE"));
 
     //make histograms
     ROOT::RDF::RResultPtr<TH1D> massHistPtr;

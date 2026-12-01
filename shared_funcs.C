@@ -89,6 +89,7 @@ class AnalysisInfo {
     std::vector<TString> independent_files;
     TString output_path;
     TString tree_name;
+    TString working_directory;
 
     std::map<TString,double> luminosities;
     bool use_luminosities;
@@ -109,6 +110,7 @@ AnalysisInfo getAnalysisInfo(std::string dataset_name) {
     AnalysisInfo analysis_info;
     analysis_info.tree_name = "decayAngles";
     analysis_info.output_path = "/N/u/rdube/Quartz/work/moments_workflow/results/";
+    analysis_info.working_directory = "/N/scratch/rdube/";
     analysis_info.branching_fraction=1.0;
     if (dataset_name == "kpkm_highM") {
         analysis_info.independent_files  = {"kpkm_pol0","kpkm_pol45","kpkm_pol90","kpkm_pol135"};
@@ -120,7 +122,8 @@ AnalysisInfo getAnalysisInfo(std::string dataset_name) {
         analysis_info.non_gen_MC_cuts = "Chi2pipiMinusChi2KK>10&&Chi2NDF<5&&NumUnusedTracks==0&&NumUnusedShowers==0";
         analysis_info.n_bins = 30;
         analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{+}","K^{-}"});
-        analysis_info.use_luminosities = false;
+        analysis_info.use_luminosities = true;
+        analysis_info.luminosities = std::map<TString,double>({{"kpkm_pol0",31.0981},{"kpkm_pol45",31.7451},{"kpkm_pol90",29.2814},{"kpkm_pol135",30.1551}});
     } else if (dataset_name =="kskl_Spring_2020") {
         analysis_info.independent_files  = {"kskl_pol0","kskl_pol45","kskl_pol90","kskl_pol135"};
         analysis_info.luminosities = std::map<TString,double>({{"kskl_pol0",33.2179},{"kskl_pol45",32.9354},{"kskl_pol90",31.1341},{"kskl_pol135",31.9134}});
@@ -160,6 +163,76 @@ AnalysisInfo getAnalysisInfo(std::string dataset_name) {
         analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{0}_{S}","K^{0}_{L}"});
         analysis_info.use_luminosities = true;
         analysis_info.branching_fraction = 0.6920;
+    } else if (dataset_name == "kskl_from_amptools") {
+        analysis_info.independent_files  = {"kskl_pol000","kskl_pol045","kskl_pol090","kskl_pol135"};
+        analysis_info.input_path = "/N/u/rdube/Quartz/data/data/kskl/GlueX_I/reformatted";
+        analysis_info.background_subtract = true;
+        analysis_info.meson_mass_min = 1.1;
+        analysis_info.meson_mass_max = 2.6;
+        analysis_info.global_cuts= TString::Format("abs(BeamEnergy - 8.5)< 0.3&&abs(MandelstamNegT-0.45)<0.25&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
+        analysis_info.non_gen_MC_cuts = "";
+        analysis_info.n_bins = 30;
+        analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{0}_{S}","K^{0}_{L}"});
+        analysis_info.use_luminosities = true;
+        analysis_info.luminosities = std::map<TString,double>({{"kskl_pol000",5.1977+15.0207+10.1941},{"kskl_pol045",4.95599+14.6655+9.28027},{"kskl_pol090",5.42077+14.472+9.36105},{"kskl_pol135",5.09782+15.2797+9.01873}});
+        analysis_info.branching_fraction = 0.6920;
+    } else if (dataset_name == "kskl_from_amptools_combined") {
+        analysis_info.independent_files  = {"kskl_pol*"};
+        analysis_info.input_path = "/N/u/rdube/Quartz/data/data/kskl/GlueX_I/reformatted";
+        analysis_info.background_subtract = true;
+        analysis_info.meson_mass_min = 1.1;
+        analysis_info.meson_mass_max = 2.6;
+        analysis_info.global_cuts= TString::Format("abs(BeamEnergy - 8.5)< 0.3&&abs(MandelstamNegT-0.45)<0.25&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
+        analysis_info.non_gen_MC_cuts = "";
+        analysis_info.n_bins = 30;
+        analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{0}_{S}","K^{0}_{L}"});
+        analysis_info.use_luminosities = true;
+        analysis_info.luminosities = std::map<TString,double>({{"kskl_pol*",5.1977+15.0207+10.1941+4.95599+14.6655+9.28027+5.42077+14.472+9.36105+5.09782+15.2797+9.01873}});
+        analysis_info.branching_fraction = 0.6920;
+    } else if (dataset_name == "kpkm_highM_lowestt") {
+        analysis_info.independent_files  = {"kpkm_pol0","kpkm_pol45","kpkm_pol90","kpkm_pol135"};
+        analysis_info.input_path = "/N/slate/rdube/moments/kpkm/highM";
+        analysis_info.background_subtract = true;
+        analysis_info.meson_mass_min = 1.1;
+        analysis_info.meson_mass_max = 2.6;
+        analysis_info.global_cuts= TString::Format("abs(BeamEnergy - 8.3)< 0.3&&abs(MandelstamNegT-0.1)<0.1&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
+        analysis_info.non_gen_MC_cuts = "Chi2pipiMinusChi2KK>10&&Chi2NDF<5&&NumUnusedTracks==0&&NumUnusedShowers==0";
+        analysis_info.n_bins = 30;
+        analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{+}","K^{-}"});
+        analysis_info.use_luminosities = false;
+    } else if (dataset_name == "kpkm_highM_lowt") {
+        analysis_info.independent_files  = {"kpkm_pol0","kpkm_pol45","kpkm_pol90","kpkm_pol135"};
+        analysis_info.input_path = "/N/slate/rdube/moments/kpkm/highM";
+        analysis_info.background_subtract = true;
+        analysis_info.meson_mass_min = 1.1;
+        analysis_info.meson_mass_max = 2.6;
+        analysis_info.global_cuts= TString::Format("abs(BeamEnergy - 8.3)< 0.3&&abs(MandelstamNegT-0.25)<0.05&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
+        analysis_info.non_gen_MC_cuts = "Chi2pipiMinusChi2KK>10&&Chi2NDF<5&&NumUnusedTracks==0&&NumUnusedShowers==0";
+        analysis_info.n_bins = 30;
+        analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{+}","K^{-}"});
+        analysis_info.use_luminosities = false;
+    } else if (dataset_name == "kpkm_highM_midt") {
+        analysis_info.independent_files  = {"kpkm_pol0","kpkm_pol45","kpkm_pol90","kpkm_pol135"};
+        analysis_info.input_path = "/N/slate/rdube/moments/kpkm/highM";
+        analysis_info.background_subtract = true;
+        analysis_info.meson_mass_min = 1.1;
+        analysis_info.meson_mass_max = 2.6;
+        analysis_info.global_cuts= TString::Format("abs(BeamEnergy - 8.3)< 0.3&&abs(MandelstamNegT-0.375)<0.075&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
+        analysis_info.non_gen_MC_cuts = "Chi2pipiMinusChi2KK>10&&Chi2NDF<5&&NumUnusedTracks==0&&NumUnusedShowers==0";
+        analysis_info.n_bins = 30;
+        analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{+}","K^{-}"});
+        analysis_info.use_luminosities = false;
+    } else if (dataset_name == "kpkm_highM_hight") {
+        analysis_info.independent_files  = {"kpkm_pol0","kpkm_pol45","kpkm_pol90","kpkm_pol135"};
+        analysis_info.input_path = "/N/slate/rdube/moments/kpkm/highM";
+        analysis_info.background_subtract = true;
+        analysis_info.meson_mass_min = 1.1;
+        analysis_info.meson_mass_max = 2.6;
+        analysis_info.global_cuts= TString::Format("abs(BeamEnergy - 8.3)< 0.3&&abs(MandelstamNegT-0.575)<0.125&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
+        analysis_info.non_gen_MC_cuts = "Chi2pipiMinusChi2KK>10&&Chi2NDF<5&&NumUnusedTracks==0&&NumUnusedShowers==0";
+        analysis_info.n_bins = 30;
+        analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{+}","K^{-}"});
+        analysis_info.use_luminosities = false;
     } else {
         std::cout << "Analysis name not found." << std::endl;
     }
