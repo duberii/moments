@@ -268,12 +268,16 @@ void single_step_calculate_moments_parasite(const char* dataset_name, int maxL, 
                         continue;
                     }
                     int index = moments_index_handler.getMomentIndex(alpha, L, M);
-                    output_histograms_raw_data[index]->SetMinimum(1.1*min(0.,output_histograms_raw_data[index]->GetMinimum()));
-                    output_histograms_raw_data[index]->SetMaximum(1.1*max(0.,output_histograms_raw_data[index]->GetMaximum()));
+                    int bin_with_minimum_content = output_histograms_raw_data[index]->GetMinimumBin();
+                    int bin_with_maximum_content = output_histograms_raw_data[index]->GetMaximumBin();
+                    int bin_with_minimum_content_normalized = output_histograms_normalized_data[index]->GetMinimumBin();
+                    int bin_with_maximum_content_normalized = output_histograms_normalized_data[index]->GetMaximumBin();
+                    output_histograms_raw_data[index]->SetMinimum(1.1*min(0.,output_histograms_raw_data[index]->GetBinContent(bin_with_minimum_content)-output_histograms_raw_data[index]->GetBinError(bin_with_minimum_content)));
+                    output_histograms_raw_data[index]->SetMaximum(1.1*max(0.,output_histograms_raw_data[index]->GetBinContent(bin_with_maximum_content)+output_histograms_raw_data[index]->GetBinError(bin_with_maximum_content)));
                     output_histograms_raw_data[index]->Write(TString::Format("H_%i_%i_%i_raw_acceptance_corrected",alpha, L,M));
                     output_histograms_normalized_data[index]->Divide(output_histograms_raw_data[index].get(),output_histograms_raw_data[0].get());
-                    output_histograms_normalized_data[index]->SetMaximum(1.1*max(0.,output_histograms_normalized_data[index]->GetMaximum()));
-                    output_histograms_normalized_data[index]->SetMinimum(1.1*min(0.,output_histograms_normalized_data[index]->GetMinimum()));
+                    output_histograms_normalized_data[index]->SetMinimum(1.1*min(0.,output_histograms_normalized_data[index]->GetBinContent(bin_with_minimum_content_normalized)-output_histograms_normalized_data[index]->GetBinError(bin_with_minimum_content_normalized)));
+                    output_histograms_normalized_data[index]->SetMaximum(1.1*max(0.,output_histograms_normalized_data[index]->GetBinContent(bin_with_maximum_content_normalized)+output_histograms_normalized_data[index]->GetBinError(bin_with_maximum_content_normalized)));
                     output_histograms_normalized_data[index]->Write(TString::Format("H_%i_%i_%i_acceptance_corrected",alpha, L,M));
                 }
             }
@@ -290,12 +294,16 @@ void single_step_calculate_moments_parasite(const char* dataset_name, int maxL, 
                         continue;
                     }
                     int index = moments_index_handler.getMomentIndex(alpha, L, M);
-                    output_histograms_raw_accMC[index]->SetMinimum(1.1*min(0.,output_histograms_raw_accMC[index]->GetMinimum()));
-                    output_histograms_raw_accMC[index]->SetMaximum(1.1*max(0.,output_histograms_raw_accMC[index]->GetMaximum()));
+                    int bin_with_minimum_content = output_histograms_raw_accMC[index]->GetMinimumBin();
+                    int bin_with_maximum_content = output_histograms_raw_accMC[index]->GetMaximumBin();
+                    int bin_with_minimum_content_normalized = output_histograms_normalized_accMC[index]->GetMinimumBin();
+                    int bin_with_maximum_content_normalized = output_histograms_normalized_accMC[index]->GetMaximumBin();
+                    output_histograms_raw_accMC[index]->SetMinimum(1.1*min(0.,output_histograms_raw_accMC[index]->GetBinContent(bin_with_minimum_content)-output_histograms_raw_accMC[index]->GetBinError(bin_with_minimum_content)));
+                    output_histograms_raw_accMC[index]->SetMaximum(1.1*max(0.,output_histograms_raw_accMC[index]->GetBinContent(bin_with_maximum_content)-output_histograms_raw_accMC[index]->GetBinError(bin_with_maximum_content)));
                     output_histograms_raw_accMC[index]->Write(TString::Format("H_%i_%i_%i_raw_acceptance_corrected",alpha, L,M));
                     output_histograms_normalized_accMC[index]->Divide(output_histograms_raw_accMC[index].get(),output_histograms_raw_accMC[0].get());
-                    output_histograms_normalized_accMC[index]->SetMaximum(1.1*max(0.,output_histograms_normalized_accMC[index]->GetMaximum()));
-                    output_histograms_normalized_accMC[index]->SetMinimum(1.1*min(0.,output_histograms_normalized_accMC[index]->GetMinimum()));
+                    output_histograms_normalized_accMC[index]->SetMinimum(1.1*min(0.,output_histograms_normalized_accMC[index]->GetBinContent(bin_with_minimum_content_normalized)-output_histograms_normalized_accMC[index]->GetBinError(bin_with_minimum_content_normalized)));
+                    output_histograms_normalized_accMC[index]->SetMaximum(1.1*max(0.,output_histograms_normalized_accMC[index]->GetBinContent(bin_with_maximum_content_normalized)+output_histograms_normalized_accMC[index]->GetBinError(bin_with_maximum_content_normalized)));
                     output_histograms_normalized_accMC[index]->Write(TString::Format("H_%i_%i_%i_acceptance_corrected",alpha, L,M));
                 }
             }

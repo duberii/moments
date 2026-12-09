@@ -392,8 +392,10 @@ void draw_on_same_canvas(std::vector<TH1D*> hists, std::vector<TString> hist_nam
         hist->SetLineColor(colors[i]);
         hist->SetMarkerColor(colors[i]);
         hist->SetStats(0);
-        yMin = min(yMin, hist->GetMinimum());
-        yMax = max(yMax, hist->GetMaximum());
+        int minimum_bin = hist->GetMinimumBin();
+        int maximum_bin = hist->GetMaximumBin();
+        yMin = min(yMin, 1.1*(hist->GetBinContent(minimum_bin)-hist->GetBinError(minimum_bin)));
+        yMax = max(yMax, 1.1*(hist->GetBinContent(maximum_bin)+hist->GetBinError(maximum_bin)));
         legend->AddEntry(hist, hist_name, "lp");
     }
 
