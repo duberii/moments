@@ -383,7 +383,7 @@ void draw_on_same_canvas(std::vector<TH1D*> hists, std::vector<TString> hist_nam
     canvas->cd();
     std::unique_ptr<TLegend> legend = std::make_unique<TLegend>(0.2,0.15);
     std::unique_ptr<TLine> zero_line = std::make_unique<TLine>(hists[0]->GetXaxis()->GetXmin(), 0, hists[0]->GetXaxis()->GetXmax(), 0);
-    std::vector<Color_t> colors = {kRed+1, kBlue+1, kGreen+3, kMagenta+2, kOrange+7};
+    std::vector<Color_t> colors = {kRed+1, kBlue+1, kGreen+3, kMagenta+2, kOrange+7, kOrange+3, kGreen+4, kCyan+3,kBlack, kGray+2, kCyan+1, kTeal-7};
     double yMin = 0.;
     double yMax = 0.;
     for (unsigned int i = 0; i < hists.size(); i++) {
@@ -615,7 +615,7 @@ class MomentsVector {
 };
 
 void compare_results_files(std::vector<TString> file_paths, std::vector<TString> names, TString output_dir, int L_max=6) {
-    std::vector<Color_t> colors = {kRed+1,kBlue+1, kGreen+3, kMagenta+2, kYellow+2};
+    std::vector<Color_t> colors = {kRed+1, kBlue+1, kGreen+3, kMagenta+2, kOrange+7, kOrange+3, kGreen+4, kCyan+3,kBlack, kGray+2, kCyan+1, kTeal-7};
     std::vector<std::unique_ptr<TFile>> files_to_compare;
     for (TString file_name : file_paths) {
         files_to_compare.push_back(std::unique_ptr<TFile>(TFile::Open(file_name,"READ")));
