@@ -24,6 +24,18 @@
 #include "TSystem.h"
 #include "THStack.h"
 
+void set_histogram_bounds(std::vector<TH1D*> histograms) {
+    double y_max = 0.0;
+    double y_min = 0.0;
+    for (TH1D* hist : histograms) {
+        y_max = max(0.0,1.1*hist->GetBinContent(hist->GetMaximumBin()));
+        y_min = min(0.0,1.1*hist->GetBinContent(hist->GetMinimumBin()));
+    }
+    for (TH1D* hist : histograms) {
+        hist->SetMaximum(y_max);
+        hist->SetMinimum(y_min);
+    }
+}
 
 double d_lm0(int L, int M, double costheta)
 {
@@ -235,6 +247,45 @@ AnalysisInfo getAnalysisInfo(std::string dataset_name) {
         analysis_info.n_bins = 30;
         analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{+}","K^{-}"});
         analysis_info.use_luminosities = false;
+    } else if (dataset_name =="kskl_Fall_2018") {
+        analysis_info.independent_files  = {"kskl_fa18_pol0","kskl_fa18_pol45","kskl_fa18_pol90","kskl_fa18_pol135"};
+        analysis_info.input_path = "/N/slate/rdube/moments/kskl/GlueX_I";
+        analysis_info.background_subtract = true;
+        analysis_info.meson_mass_min = 1.1;
+        analysis_info.meson_mass_max = 2.6;
+        analysis_info.n_bins = 30;
+        analysis_info.global_cuts= TString::Format("std::fabs(BeamEnergy-8.5)<0.3&&std::fabs(MandelstamNegT-0.6)<0.4&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
+        analysis_info.non_gen_MC_cuts = "std::fabs(ProtonVertexZ-65)<13&&NumUnusedTracks==0&&NumUnusedShowers<3&&KSFlightSignificance>6&&Chi2NDF<2&&std::fabs(MissingMass-0.5)<0.2";
+        analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{0}_{S}","K^{0}_{L}"});
+        analysis_info.luminosities = std::map<TString,double>({{"kskl_fa18_pol0",10.1941},{"kskl_fa18_pol45",9.28027},{"kskl_fa18_pol90",9.36105},{"kskl_fa18_pol135",9.01873}});
+        analysis_info.use_luminosities = true;
+        analysis_info.branching_fraction = 0.6920;
+    } else if (dataset_name =="kskl_Spring_2017") {
+        analysis_info.independent_files  = {"kskl_sp17_pol0","kskl_sp17_pol45","kskl_sp17_pol90","kskl_sp17_pol135"};
+        analysis_info.input_path = "/N/slate/rdube/moments/kskl/GlueX_I";
+        analysis_info.background_subtract = true;
+        analysis_info.meson_mass_min = 1.1;
+        analysis_info.meson_mass_max = 2.6;
+        analysis_info.n_bins = 30;
+        analysis_info.global_cuts= TString::Format("std::fabs(BeamEnergy-8.5)<0.3&&std::fabs(MandelstamNegT-0.6)<0.4&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
+        analysis_info.non_gen_MC_cuts = "std::fabs(ProtonVertexZ-65)<13&&NumUnusedTracks==0&&NumUnusedShowers<3&&KSFlightSignificance>6&&Chi2NDF<2&&std::fabs(MissingMass-0.5)<0.2";
+        analysis_info.luminosities = std::map<TString,double>({{"kskl_sp17_pol0",5.1977},{"kskl_sp17_pol45",4.95599},{"kskl_sp17_pol90",5.42077},{"kskl_sp17_pol135",5.09782}});
+        analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{0}_{S}","K^{0}_{L}"});
+        analysis_info.use_luminosities = true;
+        analysis_info.branching_fraction = 0.6920;
+    } else if (dataset_name =="kskl_Spring_2018") {
+        analysis_info.independent_files  = {"kskl_sp18_pol0","kskl_sp18_pol45","kskl_sp18_pol90","kskl_sp18_pol135"};
+        analysis_info.input_path = "/N/slate/rdube/moments/kskl/GlueX_I";
+        analysis_info.background_subtract = true;
+        analysis_info.meson_mass_min = 1.1;
+        analysis_info.meson_mass_max = 2.6;
+        analysis_info.n_bins = 30;
+        analysis_info.global_cuts= TString::Format("std::fabs(BeamEnergy-8.5)<0.3&&std::fabs(MandelstamNegT-0.6)<0.4&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
+        analysis_info.non_gen_MC_cuts = "std::fabs(ProtonVertexZ-65)<13&&NumUnusedTracks==0&&NumUnusedShowers<3&&KSFlightSignificance>6&&Chi2NDF<2&&std::fabs(MissingMass-0.5)<0.2";
+        analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{0}_{S}","K^{0}_{L}"});
+        analysis_info.luminosities = std::map<TString,double>({{"kskl_sp18_pol0",15.0207},{"kskl_sp18_pol45",14.6655},{"kskl_sp18_pol90",14.472},{"kskl_sp18_pol135",15.2797}});
+        analysis_info.use_luminosities = true;
+        analysis_info.branching_fraction = 0.6920;
     } else {
         std::cout << "Analysis name not found." << std::endl;
     }
@@ -384,26 +435,19 @@ void draw_on_same_canvas(std::vector<TH1D*> hists, std::vector<TString> hist_nam
     std::unique_ptr<TLegend> legend = std::make_unique<TLegend>(0.2,0.15);
     std::unique_ptr<TLine> zero_line = std::make_unique<TLine>(hists[0]->GetXaxis()->GetXmin(), 0, hists[0]->GetXaxis()->GetXmax(), 0);
     std::vector<Color_t> colors = {kRed+1, kBlue+1, kGreen+3, kMagenta+2, kOrange+7, kOrange+3, kGreen+4, kCyan+3,kBlack, kGray+2, kCyan+1, kTeal-7};
-    double yMin = 0.;
-    double yMax = 0.;
     for (unsigned int i = 0; i < hists.size(); i++) {
         TH1D* hist = hists[i];
         TString hist_name = hist_names[i];
         hist->SetLineColor(colors[i]);
         hist->SetMarkerColor(colors[i]);
         hist->SetStats(0);
-        int minimum_bin = hist->GetMinimumBin();
-        int maximum_bin = hist->GetMaximumBin();
-        yMin = min(yMin, 1.1*(hist->GetBinContent(minimum_bin)-hist->GetBinError(minimum_bin)));
-        yMax = max(yMax, 1.1*(hist->GetBinContent(maximum_bin)+hist->GetBinError(maximum_bin)));
         legend->AddEntry(hist, hist_name, "lp");
     }
+    set_histogram_bounds(hists);
 
     for (unsigned int i = 0; i < hists.size(); i++) {
         TH1D* hist = hists[i];
         if (i==0) {
-            hist->SetMinimum(yMin);
-            hist->SetMaximum(yMax);
             hist->Draw("E1 X0");
         } else {
             hist->Draw("SAME E1 X0");
@@ -631,36 +675,48 @@ void compare_results_files(std::vector<TString> file_paths, std::vector<TString>
                     continue;
                 }
                 THStack moments("moments_stack",TString::Format("#LT_{}H^{%i}(%i%i)#GT for #gamma p -> p K_{S} K_{L}",alpha, L, M).Data());
-                
                 THStack moments_raw("moments_stack_raw",TString::Format("H^{%i}(%i%i) for #gamma p -> p K_{S} K_{L}",alpha, L, M).Data());
-                
 
                 TLegend legend(0.2,0.15);
                 TLegend legend_raw(0.2,0.15);
                 bool any_present = false;
+                bool title_extracted = false;
+                TString x_axis_title;
+                std::vector<TH1D*> histograms;
+                std::vector<TH1D*> histograms_raw;
                 for (unsigned int i = 0; i < files_to_compare.size(); i++) {
                     TH1D* moment_histogram = (TH1D*)files_to_compare[i]->Get(TString::Format("H_%i_%i_%i_acceptance_corrected",alpha,L,M));
                     if (!moment_histogram) {
                         continue;
+                    }
+                    histograms.push_back(moment_histogram);
+                    if (!title_extracted) {
+                        x_axis_title = moment_histogram->GetXaxis()->GetTitle();
+                        title_extracted=true;
                     }
                     moment_histogram->SetLineColor(colors[i]);
                     moment_histogram->SetMarkerColor(colors[i]);
                     legend.AddEntry(moment_histogram, names[i], "lp");
                     moments.Add(moment_histogram);
                     TH1D* moment_histogram_raw = (TH1D*)files_to_compare[i]->Get(TString::Format("H_%i_%i_%i_raw_acceptance_corrected",alpha,L,M));
+                    histograms_raw.push_back(moment_histogram_raw);
                     moment_histogram_raw->SetLineColor(colors[i]);
                     moment_histogram_raw->SetMarkerColor(colors[i]);
                     legend_raw.AddEntry(moment_histogram_raw, names[i], "lp");
                     moments_raw.Add(moment_histogram_raw);
                     any_present = true;
                 }
+                set_histogram_bounds(histograms);
+                set_histogram_bounds(histograms_raw);
                 if (!any_present) {
                     continue;
                 }
                 canvas.cd();
+                moments.SetMaximum(histograms[0]->GetMaximum());
+                moments.SetMinimum(histograms[0]->GetMinimum());
                 moments.Draw("nostack E1 X0");
                 TLine line(moments.GetXaxis()->GetXmin(),0,moments.GetXaxis()->GetXmax(),0);
-                moments.GetXaxis()->SetTitle("K_{S} K_{L} Mass (GeV/c^{2})");
+                moments.GetXaxis()->SetTitle(x_axis_title);
                 moments.GetYaxis()->SetTitle(TString::Format("#LT_{}H^{%i}(%i%i)#GT",alpha,L,M).Data());
                 moments.Draw("nostack noclear E1 X0");
                 line.Draw();
@@ -668,8 +724,10 @@ void compare_results_files(std::vector<TString> file_paths, std::vector<TString>
                 canvas.SaveAs(TString::Format("%s/H_%i_%i_%i.png",output_dir.Data(), alpha, L, M));
 
                 canvas_raw.cd();
+                moments_raw.SetMaximum(histograms_raw[0]->GetMaximum());
+                moments_raw.SetMinimum(histograms_raw[0]->GetMinimum());
                 moments_raw.Draw("nostack E1 X0");
-                moments_raw.GetXaxis()->SetTitle("K_{S} K_{L} Mass (GeV/c^{2})");
+                moments_raw.GetXaxis()->SetTitle(x_axis_title);
                 moments_raw.GetYaxis()->SetTitle(TString::Format("H^{%i}(%i%i)",alpha,L,M).Data());
                 moments_raw.Draw("nostack noclear E1 X0");
                 line.Draw();

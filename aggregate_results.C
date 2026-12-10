@@ -107,17 +107,32 @@ void aggregate_results(const char* dataset_name, int maxL, int num_bootstraps) {
                             moments_histogram->SetBinError(bin,sqrt(std_devs[moment_number][bin-1]/num_bootstraps));
                             moments_histogram_raw->SetBinError(bin,sqrt(std_devs_raw[moment_number][bin-1]/num_bootstraps));
                         }
+                        int maximum_bin = moments_histogram->GetMaximumBin();
+                        int minimum_bin = moments_histogram->GetMinimumBin();
+                        int maximum_bin_raw = moments_histogram_raw->GetMaximumBin();
+                        int minimum_bin_raw = moments_histogram_raw->GetMinimumBin();
+                        moments_histogram->SetMaximum(max(0.,1.1*(moments_histogram->GetBinContent(maximum_bin)+moments_histogram->GetBinError(maximum_bin))));
+                        moments_histogram->SetMinimum(min(0.,1.1*(moments_histogram->GetBinContent(minimum_bin)-moments_histogram->GetBinError(minimum_bin))));
                         moments_histogram->Write();
+                        moments_histogram_raw->SetMaximum(max(0.,1.1*(moments_histogram_raw->GetBinContent(maximum_bin_raw)+moments_histogram_raw->GetBinError(maximum_bin_raw))));
+                        moments_histogram_raw->SetMinimum(min(0.,1.1*(moments_histogram_raw->GetBinContent(minimum_bin_raw)-moments_histogram_raw->GetBinError(minimum_bin_raw))));
                         moments_histogram_raw->Write();
-
                         if (data_type != TString("genMC")) { 
                             TH1D* moments_histogram_acceptance_corrected = (TH1D*)main_file->Get(TString::Format("H_%i_%i_%i_acceptance_corrected", alpha, L, M));
                             TH1D* moments_histogram_raw_acceptance_corrected = (TH1D*)main_file->Get(TString::Format("H_%i_%i_%i_raw_acceptance_corrected", alpha, L, M));
+                            int maximum_bin_acceptance_corrected = moments_histogram_acceptance_corrected->GetMaximumBin();
+                            int minimum_bin_acceptance_corrected = moments_histogram_acceptance_corrected->GetMinimumBin();
+                            int maximum_bin_raw_acceptance_corrected = moments_histogram_raw_acceptance_corrected->GetMaximumBin();
+                            int minimum_bin_raw_acceptance_corrected = moments_histogram_raw_acceptance_corrected->GetMinimumBin();
                             for (int bin = 1; bin <= analysis_info.n_bins; bin++) {
                                 moments_histogram_acceptance_corrected->SetBinError(bin,sqrt(std_devs_acceptance_corrected[moment_number][bin-1]/num_bootstraps));
                                 moments_histogram_raw_acceptance_corrected->SetBinError(bin,sqrt(std_devs_raw_acceptance_corrected[moment_number][bin-1]/num_bootstraps));
                             }
+                            moments_histogram_acceptance_corrected->SetMaximum(max(0.,1.1*(moments_histogram_acceptance_corrected->GetBinContent(maximum_bin_acceptance_corrected)+moments_histogram_acceptance_corrected->GetBinError(maximum_bin_acceptance_corrected))));
+                            moments_histogram_acceptance_corrected->SetMinimum(min(0.,1.1*(moments_histogram_acceptance_corrected->GetBinContent(minimum_bin_acceptance_corrected)-moments_histogram_acceptance_corrected->GetBinError(minimum_bin_acceptance_corrected))));
                             moments_histogram_acceptance_corrected->Write();
+                            moments_histogram_raw_acceptance_corrected->SetMaximum(max(0.,1.1*(moments_histogram_raw_acceptance_corrected->GetBinContent(maximum_bin_raw_acceptance_corrected)+moments_histogram_raw_acceptance_corrected->GetBinError(maximum_bin_raw_acceptance_corrected))));
+                            moments_histogram_raw_acceptance_corrected->SetMinimum(min(0.,1.1*(moments_histogram_raw_acceptance_corrected->GetBinContent(minimum_bin_raw_acceptance_corrected)-moments_histogram_raw_acceptance_corrected->GetBinError(minimum_bin_raw_acceptance_corrected))));
                             moments_histogram_raw_acceptance_corrected->Write();
                         }
                     }
@@ -178,6 +193,10 @@ void aggregate_results(const char* dataset_name, int maxL, int num_bootstraps) {
                                 }
                             }
                             fout->cd();
+                            int minimum_bin = fig_full->GetMinimumBin();
+                            int maximum_bin = fig_full->GetMaximumBin();
+                            fig_full->SetMaximum(max(0.,1.1*(fig_full->GetBinContent(maximum_bin)+fig_full->GetBinError(maximum_bin))));
+                            fig_full->SetMinimum(min(0.,1.1*(fig_full->GetBinContent(minimum_bin)-fig_full->GetBinError(minimum_bin))));
                             fig_full->Write(fig_name);
                             delete fig_full;
                         }
@@ -189,21 +208,29 @@ void aggregate_results(const char* dataset_name, int maxL, int num_bootstraps) {
             TH1D meson_mass_histogram("MesonMass", TString::Format("Meson Mass for %s; %s Mass (GeV/c^{2}); Counts", analysis_info.reaction.getReaction().Data(),analysis_info.reaction.massString({2,3}).Data()), analysis_info.n_bins, analysis_info.meson_mass_min, analysis_info.meson_mass_max);
             TH1D baryon2_mass_histogram("Baryon2Mass", TString::Format("Baryon Mass for %s; %s (GeV/c^{2}); Counts", analysis_info.reaction.getReaction().Data(),analysis_info.reaction.massString({1,2}).Data()), analysis_info.n_bins, 1.4, 3.5);
             TH1D baryon3_mass_histogram("Baryon3Mass", TString::Format("Baryon Mass for %s; %s (GeV/c^{2}); Counts", analysis_info.reaction.getReaction().Data(),analysis_info.reaction.massString({1,3}).Data()), analysis_info.n_bins, 1.4, 3.5);
+            TH1D negT_histogram("NegT", TString::Format("-t' for %s; -t (GeV^{2}); Counts", analysis_info.reaction.getReaction().Data()), analysis_info.n_bins, 0.2, 1.0);
             for ( unsigned int i = 0; i < fins.size(); i++) {
                 TH2D* individual_angular_distribution_histogram = (TH2D*)fins[i]->Get("AngularDistribution");
                 TH1D* individual_meson_mass_histogram = (TH1D*)fins[i]->Get("MesonMass");
                 TH1D* individual_baryon2_mass_histogram = (TH1D*)fins[i]->Get("Baryon2Mass");
                 TH1D* individual_baryon3_mass_histogram = (TH1D*)fins[i]->Get("Baryon3Mass");
+                TH1D* individual_negT_histogram = (TH1D*)fins[i]->Get("NegT");
                 angular_distribution_histogram.Add(individual_angular_distribution_histogram);
                 meson_mass_histogram.Add(individual_meson_mass_histogram);
                 baryon2_mass_histogram.Add(individual_baryon2_mass_histogram);
                 baryon3_mass_histogram.Add(individual_baryon3_mass_histogram);
+                negT_histogram.Add(individual_negT_histogram);
             }
             fout->cd();
+            set_histogram_bounds({&meson_mass_histogram});
+            set_histogram_bounds({&baryon2_mass_histogram});
+            set_histogram_bounds({&baryon3_mass_histogram});
+            set_histogram_bounds({&negT_histogram});
             angular_distribution_histogram.Write("AngularDistribution");
             meson_mass_histogram.Write("MesonMass");
             baryon2_mass_histogram.Write("Baryon2Mass");
             baryon3_mass_histogram.Write("Baryon3Mass");
+            negT_histogram.Write("NegT");
             for ( unsigned int i = 0; i < fins.size(); i++) {
                 fins[i]->Close();
             }
@@ -211,76 +238,3 @@ void aggregate_results(const char* dataset_name, int maxL, int num_bootstraps) {
         }
     }
 }
-
-        /*
-
-        //===================================================
-        // Making statistical uncertainty figures (Commented out because using different variances to weight the results produces different values)
-        //===================================================
-
-        // Now find the std dev for all the bootstrapped figures
-        std::vector<std::vector<double>> std_devs_acceptance_corrected_statistical= std::vector<std::vector<double>>(dimension,std::vector<double>(analysis_info.n_bins));
-        std::vector<std::vector<double>> std_devs_raw_acceptance_corrected_statistical= std::vector<std::vector<double>>(dimension,std::vector<double>(analysis_info.n_bins));
-        std::cout<< "Beginning to calculate std dev (statstical error) from bootstrapped files" << std::endl;
-        std::vector<TMatrixD> inverse_acceptance_matrices;
-        inverse_acceptance_matrices.reserve(analysis_info.n_bins);
-        TFile* acceptance_matrix_fin = TFile::Open(TString::Format("%s/%s/%i/full/accMC/acceptance_matrix_%s.root", analysis_info.working_directory.Data(), dataset_name, maxL, file_label.Data()),"READ");
-        for (int bin = 0; bin < analysis_info.n_bins; bin++) {
-            TMatrixD* mtx = (TMatrixD*)acceptance_matrix_fin->Get(TString::Format("acceptanceMatrixInverse_%i",bin));
-            inverse_acceptance_matrices.emplace_back(*mtx);
-        }
-        for (int bootstrap_number = 0; bootstrap_number < num_bootstraps; bootstrap_number++) {
-            std::unique_ptr<TFile> bootstrap_file = std::unique_ptr<TFile>(TFile::Open(TString::Format("%s/%s/%i/bootstraps/%i/data/moments_%s.root", analysis_info.working_directory.Data(), dataset_name, maxL, bootstrap_number, file_label.Data()),"READ"));
-            std::vector<TMatrixD> moments_vectors_raw;
-            for (int bin = 0; bin < analysis_info.n_bins; bin++) {
-                moments_vectors_raw.emplace_back(dimension,1);
-            }
-            for (int alpha = 0; alpha <3; alpha++) {
-                for (int L =0; L <= maxL; L++) {
-                    for (int M =0; M <= L; M++) { 
-                        if (alpha==2 && M==0) {
-                            continue;
-                        }
-                        int moment_number = moments_index_handler.getMomentIndex(alpha,L,M);
-                        TH1D* moments_histogram_raw = (TH1D*)bootstrap_file->Get(TString::Format("H_%i_%i_%i_raw", alpha, L, M));
-                        Double_t* moments_values_raw = moments_histogram_raw->GetArray();
-                        TH1D* moments_histogram = (TH1D*)bootstrap_file->Get(TString::Format("H_%i_%i_%i", alpha, L, M));
-                        Double_t* moments_values = moments_histogram->GetArray();
-                        for (int bin = 1; bin <= analysis_info.n_bins; bin++) {
-                            moments_vectors_raw[bin-1](moment_number,0) = moments_values_raw[bin];
-                        }
-                    }
-                }
-            }
-            for (int bin = 1; bin <= analysis_info.n_bins; bin++) {
-                TMatrixD truth_moments_vector = inverse_acceptance_matrices[bin-1] * moments_vectors_raw[bin-1];
-                for (int moment_number = 0; moment_number < dimension; moment_number++) {
-                    std_devs_raw_acceptance_corrected_statistical[moment_number][bin-1] += pow(truth_moments_vector(moment_number,0)-means_raw_acceptance_corrected[moment_number][bin-1],2);
-                    std_devs_acceptance_corrected_statistical[moment_number][bin-1] += pow(truth_moments_vector(moment_number,0)/truth_moments_vector(0,0)-means_acceptance_corrected[moment_number][bin-1],2);
-                }
-            }
-        }
-
-        //Actually make and save the new figures with the right (statistical) uncertainties
-
-        main_file->cd();
-        for (int alpha = 0; alpha <3; alpha++) {
-            for (int L =0; L <= maxL; L++) {
-                for (int M =0; M <= L; M++) { 
-                    if (alpha==2 && M==0) {
-                        continue;
-                    }
-                    int moment_number = moments_index_handler.getMomentIndex(alpha,L,M);
-                    TH1D* moments_histogram_acceptance_corrected = (TH1D*)((TH1D*)main_file->Get(TString::Format("H_%i_%i_%i_acceptance_corrected", alpha, L, M)))->Clone(TString::Format("H_%i_%i_%i_acceptance_corrected_statistical", alpha, L, M));
-                    TH1D* moments_histogram_raw_acceptance_corrected = (TH1D*)((TH1D*)main_file->Get(TString::Format("H_%i_%i_%i_raw_acceptance_corrected", alpha, L, M)))->Clone(TString::Format("H_%i_%i_%i_raw_acceptance_corrected_statistical", alpha, L, M));
-                    for (int bin = 1; bin <= analysis_info.n_bins; bin++) {
-                        moments_histogram_acceptance_corrected->SetBinError(bin,sqrt(std_devs_acceptance_corrected_statistical[moment_number][bin-1]/num_bootstraps));
-                        moments_histogram_raw_acceptance_corrected->SetBinError(bin,sqrt(std_devs_raw_acceptance_corrected_statistical[moment_number][bin-1]/num_bootstraps));
-                    }
-                    moments_histogram_acceptance_corrected->Write();
-                    moments_histogram_raw_acceptance_corrected->Write();
-                    }
-                }
-            }
-    }
-    */

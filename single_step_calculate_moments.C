@@ -57,16 +57,19 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
         ROOT::RDF::RResultPtr<TH1D> mass2HistPtr_data = moments_df_data.Histo1D<double>(ROOT::RDF::TH1DModel("Baryon2Mass", TString::Format("Baryon Mass for %s; %s (GeV/c^{2}); Counts", analysis_info.reaction.getReaction().Data(),analysis_info.reaction.massString({1,2}).Data()).Data(), analysis_info.n_bins, 1.4, 3.5), "BaryonResonanceMass2", "FullWeight");
         ROOT::RDF::RResultPtr<TH1D> mass3HistPtr_data = moments_df_data.Histo1D<double>(ROOT::RDF::TH1DModel("Baryon3Mass", TString::Format("Baryon Mass for %s; %s (GeV/c^{2}); Counts", analysis_info.reaction.getReaction().Data(),analysis_info.reaction.massString({1,3}).Data()).Data(), analysis_info.n_bins, 1.4, 3.5), "BaryonResonanceMass3", "FullWeight");
         ROOT::RDF::RResultPtr<TH2D> angularDistPtr_data = moments_df_data.Histo2D<double>(ROOT::RDF::TH2DModel("AngularDistribution", TString::Format("Angular Distribution for  %s; cos #theta; #phi", analysis_info.reaction.getReaction().Data()).Data(), analysis_info.n_bins, -1, 1, analysis_info.n_bins, -3.1416, 3.1416), "helCosTheta", "helPhi", "FullWeight");
-
+        ROOT::RDF::RResultPtr<TH1D> negTHistPtr_data = moments_df_data.Histo1D<double>(ROOT::RDF::TH1DModel("NegT", TString::Format("-t for %s; -t' (GeV^{2}); Counts", analysis_info.reaction.getReaction().Data()).Data(), analysis_info.n_bins, 0.2, 1.0), "MandelstamNegT", "FullWeight");
+        
         ROOT::RDF::RResultPtr<TH1D> massHistPtr_accMC = moments_df_accMC.Histo1D<double>(ROOT::RDF::TH1DModel("MesonMass", TString::Format("Meson Mass for %s; %s Mass (GeV/c^{2}); Counts", analysis_info.reaction.getReaction().Data(),analysis_info.reaction.massString({2,3}).Data()).Data(), analysis_info.n_bins, analysis_info.meson_mass_min, analysis_info.meson_mass_max), "MesonResonanceMass", "FullWeight");
         ROOT::RDF::RResultPtr<TH1D> mass2HistPtr_accMC = moments_df_accMC.Histo1D<double>(ROOT::RDF::TH1DModel("Baryon2Mass", TString::Format("Baryon Mass for %s; %s (GeV/c^{2}); Counts", analysis_info.reaction.getReaction().Data(),analysis_info.reaction.massString({1,2}).Data()).Data(), analysis_info.n_bins, 1.4, 3.5), "BaryonResonanceMass2", "FullWeight");
         ROOT::RDF::RResultPtr<TH1D> mass3HistPtr_accMC = moments_df_accMC.Histo1D<double>(ROOT::RDF::TH1DModel("Baryon3Mass", TString::Format("Baryon Mass for %s; %s (GeV/c^{2}); Counts", analysis_info.reaction.getReaction().Data(),analysis_info.reaction.massString({1,3}).Data()).Data(), analysis_info.n_bins, 1.4, 3.5), "BaryonResonanceMass3", "FullWeight");
         ROOT::RDF::RResultPtr<TH2D> angularDistPtr_accMC = moments_df_accMC.Histo2D<double>(ROOT::RDF::TH2DModel("AngularDistribution", TString::Format("Angular Distribution for  %s; cos #theta; #phi", analysis_info.reaction.getReaction().Data()).Data(), analysis_info.n_bins, -1, 1, analysis_info.n_bins, -3.1416, 3.1416), "helCosTheta", "helPhi", "FullWeight");
+        ROOT::RDF::RResultPtr<TH1D> negTHistPtr_accMC = moments_df_accMC.Histo1D<double>(ROOT::RDF::TH1DModel("NegT", TString::Format("-t for %s; -t' (GeV^{2}); Counts", analysis_info.reaction.getReaction().Data()).Data(), analysis_info.n_bins, 0.2, 1.0), "MandelstamNegT", "FullWeight");
 
         ROOT::RDF::RResultPtr<TH1D> massHistPtr_genMC = moments_df_genMC.Histo1D<double>(ROOT::RDF::TH1DModel("MesonMass", TString::Format("Meson Mass for %s; %s Mass (GeV/c^{2}); Counts", analysis_info.reaction.getReaction().Data(),analysis_info.reaction.massString({2,3}).Data()).Data(), analysis_info.n_bins, analysis_info.meson_mass_min, analysis_info.meson_mass_max), "MesonResonanceMass", "FullWeight");
         ROOT::RDF::RResultPtr<TH1D> mass2HistPtr_genMC = moments_df_genMC.Histo1D<double>(ROOT::RDF::TH1DModel("Baryon2Mass", TString::Format("Baryon Mass for %s; %s (GeV/c^{2}); Counts", analysis_info.reaction.getReaction().Data(),analysis_info.reaction.massString({1,2}).Data()).Data(), analysis_info.n_bins, 1.4, 3.5), "BaryonResonanceMass2", "FullWeight");
         ROOT::RDF::RResultPtr<TH1D> mass3HistPtr_genMC = moments_df_genMC.Histo1D<double>(ROOT::RDF::TH1DModel("Baryon3Mass", TString::Format("Baryon Mass for %s; %s (GeV/c^{2}); Counts", analysis_info.reaction.getReaction().Data(),analysis_info.reaction.massString({1,3}).Data()).Data(), analysis_info.n_bins, 1.4, 3.5), "BaryonResonanceMass3", "FullWeight");
         ROOT::RDF::RResultPtr<TH2D> angularDistPtr_genMC = moments_df_genMC.Histo2D<double>(ROOT::RDF::TH2DModel("AngularDistribution", TString::Format("Angular Distribution for  %s; cos #theta; #phi", analysis_info.reaction.getReaction().Data()).Data(), analysis_info.n_bins, -1, 1, analysis_info.n_bins, -3.1416, 3.1416), "helCosTheta", "helPhi", "FullWeight");
+        ROOT::RDF::RResultPtr<TH1D> negTHistPtr_genMC = moments_df_data.Histo1D<double>(ROOT::RDF::TH1DModel("NegT", TString::Format("-t for %s; -t' (GeV^{2}); Counts", analysis_info.reaction.getReaction().Data()).Data(), analysis_info.n_bins, 0.2, 1.0), "MandelstamNegT", "FullWeight");
 
         MomentsVector mv_data(analysis_info.n_bins, analysis_info.meson_mass_min, analysis_info.meson_mass_max, maxL, nThreads, &analysis_info.reaction, is_bootstrap);
         MomentsVector mv_accMC(analysis_info.n_bins, analysis_info.meson_mass_min, analysis_info.meson_mass_max, maxL, nThreads, &analysis_info.reaction, is_bootstrap);
@@ -84,6 +87,8 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
         TH1D* baryonHist2_data = mass2HistPtr_data.GetPtr();
         TH1D* baryonHist3_data = mass3HistPtr_data.GetPtr();
         TH2D* angularDist_data = angularDistPtr_data.GetPtr();
+        TH1D* negTHist_data = negTHistPtr_data.GetPtr();
+        negTHist_data->Write();
         baryonHist2_data->Write();
         baryonHist3_data->Write();
         angularDist_data->Write();
@@ -107,6 +112,8 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
         TH1D* baryonHist2_accMC = mass2HistPtr_accMC.GetPtr();
         TH1D* baryonHist3_accMC = mass3HistPtr_accMC.GetPtr();
         TH2D* angularDist_accMC = angularDistPtr_accMC.GetPtr();
+        TH1D* negTHist_accMC = negTHistPtr_accMC.GetPtr();
+        negTHist_accMC->Write();
         baryonHist2_accMC->Write();
         baryonHist3_accMC->Write();
         angularDist_accMC->Write();
@@ -131,6 +138,8 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
         TH1D* baryonHist2_genMC = mass2HistPtr_genMC.GetPtr();
         TH1D* baryonHist3_genMC = mass3HistPtr_genMC.GetPtr();
         TH2D* angularDist_genMC = angularDistPtr_genMC.GetPtr();
+        TH1D* negTHist_genMC = negTHistPtr_genMC.GetPtr();
+        negTHist_genMC->Write();
         baryonHist2_genMC->Write();
         baryonHist3_genMC->Write();
         angularDist_genMC->Write();
@@ -272,16 +281,10 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
                         continue;
                     }
                     int index = moments_index_handler.getMomentIndex(alpha, L, M);
-                    int bin_with_minimum_content = output_histograms_raw_data[index]->GetMinimumBin();
-                    int bin_with_maximum_content = output_histograms_raw_data[index]->GetMaximumBin();
-                    output_histograms_raw_data[index]->SetMinimum(1.1*min(0.,output_histograms_raw_data[index]->GetBinContent(bin_with_minimum_content)-output_histograms_raw_data[index]->GetBinError(bin_with_minimum_content)));
-                    output_histograms_raw_data[index]->SetMaximum(1.1*max(0.,output_histograms_raw_data[index]->GetBinContent(bin_with_maximum_content)+output_histograms_raw_data[index]->GetBinError(bin_with_maximum_content)));
+                    set_histogram_bounds({output_histograms_raw_data[index].get()});
                     output_histograms_raw_data[index]->Write(TString::Format("H_%i_%i_%i_raw_acceptance_corrected",alpha, L,M));
                     output_histograms_normalized_data[index]->Divide(output_histograms_raw_data[index].get(),output_histograms_raw_data[0].get());
-                    int bin_with_minimum_content_normalized = output_histograms_normalized_data[index]->GetMinimumBin();
-                    int bin_with_maximum_content_normalized = output_histograms_normalized_data[index]->GetMaximumBin();
-                    output_histograms_normalized_data[index]->SetMinimum(1.1*min(0.,output_histograms_normalized_data[index]->GetBinContent(bin_with_minimum_content_normalized)-output_histograms_normalized_data[index]->GetBinError(bin_with_minimum_content_normalized)));
-                    output_histograms_normalized_data[index]->SetMaximum(1.1*max(0.,output_histograms_normalized_data[index]->GetBinContent(bin_with_maximum_content_normalized)+output_histograms_normalized_data[index]->GetBinError(bin_with_maximum_content_normalized)));
+                    set_histogram_bounds({output_histograms_normalized_data[index].get()});
                     output_histograms_normalized_data[index]->Write(TString::Format("H_%i_%i_%i_acceptance_corrected",alpha, L,M));
                 }
             }
@@ -298,16 +301,12 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
                         continue;
                     }
                     int index = moments_index_handler.getMomentIndex(alpha, L, M);
-                    int bin_with_minimum_content = output_histograms_raw_accMC[index]->GetMinimumBin();
-                    int bin_with_maximum_content = output_histograms_raw_accMC[index]->GetMaximumBin();
-                    output_histograms_raw_accMC[index]->SetMinimum(1.1*min(0.,output_histograms_raw_accMC[index]->GetBinContent(bin_with_minimum_content)-output_histograms_raw_accMC[index]->GetBinError(bin_with_minimum_content)));
-                    output_histograms_raw_accMC[index]->SetMaximum(1.1*max(0.,output_histograms_raw_accMC[index]->GetBinContent(bin_with_maximum_content)-output_histograms_raw_accMC[index]->GetBinError(bin_with_maximum_content)));
+                    set_histogram_bounds({output_histograms_raw_accMC[index].get()});
                     output_histograms_raw_accMC[index]->Write(TString::Format("H_%i_%i_%i_raw_acceptance_corrected",alpha, L,M));
                     output_histograms_normalized_accMC[index]->Divide(output_histograms_raw_accMC[index].get(),output_histograms_raw_accMC[0].get());
                     int bin_with_minimum_content_normalized = output_histograms_normalized_accMC[index]->GetMinimumBin();
                     int bin_with_maximum_content_normalized = output_histograms_normalized_accMC[index]->GetMaximumBin();
-                    output_histograms_normalized_accMC[index]->SetMinimum(1.1*min(0.,output_histograms_normalized_accMC[index]->GetBinContent(bin_with_minimum_content_normalized)-output_histograms_normalized_accMC[index]->GetBinError(bin_with_minimum_content_normalized)));
-                    output_histograms_normalized_accMC[index]->SetMaximum(1.1*max(0.,output_histograms_normalized_accMC[index]->GetBinContent(bin_with_maximum_content_normalized)+output_histograms_normalized_accMC[index]->GetBinError(bin_with_maximum_content_normalized)));
+                    set_histogram_bounds({output_histograms_normalized_accMC[index].get()});
                     output_histograms_normalized_accMC[index]->Write(TString::Format("H_%i_%i_%i_acceptance_corrected",alpha, L,M));
                 }
             }

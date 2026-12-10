@@ -29,9 +29,11 @@ void single_step_calculate_moments_parasite(const char* dataset_name, int maxL, 
         std::unique_ptr<TFile> fout_data(TFile::Open(TString::Format("%s/data/moments_%s.root",analysis_info.working_directory.Data(), file_label.Data()),"RECREATE"));
         fout_data->cd();
         TH1D* massHist_data = (TH1D*)fin_data->Get("MesonMass");
+        TH1D* negTHist_data = (TH1D*)fin_data->Get("NegT");
         TH1D* baryonHist2_data = (TH1D*)fin_data->Get("Baryon2Mass");
         TH1D* baryonHist3_data = (TH1D*)fin_data->Get("Baryon3Mass");
         TH2D* angularDist_data = (TH2D*)fin_data->Get("AngularDistribution");
+        negTHist_data->Write();
         baryonHist2_data->Write();
         baryonHist3_data->Write();
         angularDist_data->Write();
@@ -65,6 +67,8 @@ void single_step_calculate_moments_parasite(const char* dataset_name, int maxL, 
         TH1D* baryonHist2_accMC = (TH1D*)fin_accMC->Get("Baryon2Mass");
         TH1D* baryonHist3_accMC = (TH1D*)fin_accMC->Get("Baryon3Mass");
         TH2D* angularDist_accMC = (TH2D*)fin_accMC->Get("AngularDistribution");
+        TH1D* negTHist_accMC = (TH1D*)fin_accMC->Get("NegT");
+        negTHist_accMC->Write();
         baryonHist2_accMC->Write();
         baryonHist3_accMC->Write();
         angularDist_accMC->Write();
@@ -93,6 +97,8 @@ void single_step_calculate_moments_parasite(const char* dataset_name, int maxL, 
         TH1D* baryonHist2_genMC = (TH1D*)fin_genMC->Get("Baryon2Mass");
         TH1D* baryonHist3_genMC = (TH1D*)fin_genMC->Get("Baryon3Mass");
         TH2D* angularDist_genMC = (TH2D*)fin_genMC->Get("AngularDistribution");
+        TH1D* negTHist_genMC = (TH1D*)fin_genMC->Get("NegT");
+        negTHist_genMC->Write();
         baryonHist2_genMC->Write();
         baryonHist3_genMC->Write();
         angularDist_genMC->Write();
@@ -268,16 +274,10 @@ void single_step_calculate_moments_parasite(const char* dataset_name, int maxL, 
                         continue;
                     }
                     int index = moments_index_handler.getMomentIndex(alpha, L, M);
-                    int bin_with_minimum_content = output_histograms_raw_data[index]->GetMinimumBin();
-                    int bin_with_maximum_content = output_histograms_raw_data[index]->GetMaximumBin();
-                    output_histograms_raw_data[index]->SetMinimum(1.1*min(0.,output_histograms_raw_data[index]->GetBinContent(bin_with_minimum_content)-output_histograms_raw_data[index]->GetBinError(bin_with_minimum_content)));
-                    output_histograms_raw_data[index]->SetMaximum(1.1*max(0.,output_histograms_raw_data[index]->GetBinContent(bin_with_maximum_content)+output_histograms_raw_data[index]->GetBinError(bin_with_maximum_content)));
+                    set_histogram_bounds({output_histograms_raw_data[index].get()});
                     output_histograms_raw_data[index]->Write(TString::Format("H_%i_%i_%i_raw_acceptance_corrected",alpha, L,M));
                     output_histograms_normalized_data[index]->Divide(output_histograms_raw_data[index].get(),output_histograms_raw_data[0].get());
-                    int bin_with_minimum_content_normalized = output_histograms_normalized_data[index]->GetMinimumBin();
-                    int bin_with_maximum_content_normalized = output_histograms_normalized_data[index]->GetMaximumBin();
-                    output_histograms_normalized_data[index]->SetMinimum(1.1*min(0.,output_histograms_normalized_data[index]->GetBinContent(bin_with_minimum_content_normalized)-output_histograms_normalized_data[index]->GetBinError(bin_with_minimum_content_normalized)));
-                    output_histograms_normalized_data[index]->SetMaximum(1.1*max(0.,output_histograms_normalized_data[index]->GetBinContent(bin_with_maximum_content_normalized)+output_histograms_normalized_data[index]->GetBinError(bin_with_maximum_content_normalized)));
+                    set_histogram_bounds({output_histograms_normalized_data[index].get()});
                     output_histograms_normalized_data[index]->Write(TString::Format("H_%i_%i_%i_acceptance_corrected",alpha, L,M));
                 }
             }
@@ -294,16 +294,10 @@ void single_step_calculate_moments_parasite(const char* dataset_name, int maxL, 
                         continue;
                     }
                     int index = moments_index_handler.getMomentIndex(alpha, L, M);
-                    int bin_with_minimum_content = output_histograms_raw_accMC[index]->GetMinimumBin();
-                    int bin_with_maximum_content = output_histograms_raw_accMC[index]->GetMaximumBin();
-                    output_histograms_raw_accMC[index]->SetMinimum(1.1*min(0.,output_histograms_raw_accMC[index]->GetBinContent(bin_with_minimum_content)-output_histograms_raw_accMC[index]->GetBinError(bin_with_minimum_content)));
-                    output_histograms_raw_accMC[index]->SetMaximum(1.1*max(0.,output_histograms_raw_accMC[index]->GetBinContent(bin_with_maximum_content)-output_histograms_raw_accMC[index]->GetBinError(bin_with_maximum_content)));
+                    set_histogram_bounds({output_histograms_raw_accMC[index].get()});
                     output_histograms_raw_accMC[index]->Write(TString::Format("H_%i_%i_%i_raw_acceptance_corrected",alpha, L,M));
                     output_histograms_normalized_accMC[index]->Divide(output_histograms_raw_accMC[index].get(),output_histograms_raw_accMC[0].get());
-                    int bin_with_minimum_content_normalized = output_histograms_normalized_accMC[index]->GetMinimumBin();
-                    int bin_with_maximum_content_normalized = output_histograms_normalized_accMC[index]->GetMaximumBin();
-                    output_histograms_normalized_accMC[index]->SetMinimum(1.1*min(0.,output_histograms_normalized_accMC[index]->GetBinContent(bin_with_minimum_content_normalized)-output_histograms_normalized_accMC[index]->GetBinError(bin_with_minimum_content_normalized)));
-                    output_histograms_normalized_accMC[index]->SetMaximum(1.1*max(0.,output_histograms_normalized_accMC[index]->GetBinContent(bin_with_maximum_content_normalized)+output_histograms_normalized_accMC[index]->GetBinError(bin_with_maximum_content_normalized)));
+                    set_histogram_bounds({output_histograms_normalized_accMC[index].get()});
                     output_histograms_normalized_accMC[index]->Write(TString::Format("H_%i_%i_%i_acceptance_corrected",alpha, L,M));
                 }
             }
