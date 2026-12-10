@@ -256,7 +256,7 @@ void calculate_columns(
         data = data.Filter("fabs(RFDeltaT)<2 || (fabs(RFDeltaT)>6&&fabs(RFDeltaT)<14)").Define("Weight","(fabs(RFDeltaT)<2) ? 1.0 : -0.25*AccidentalScale");
         if (is_kpkm) {
             data = data
-                        .Filter("Chi2DOFRankGlobal == 1")
+                        .Filter("Chi2DOFRankGlobal == 1&&Chi2DOFRankVarBestOther>0")
                         .Define("Chi2pipiMinusChi2KK","(double(Chi2DOFRankVarBestOther)/1000.)-Chi2DOF")
                         .Define("MissingMassSquared","pow(REnPB+0.938272-(REnP1+REnP2+REnP3),2)-pow(RPxPB-(RPxP1+RPxP2+RPxP3),2)-pow(RPyPB-(RPyP1+RPyP2+RPyP3),2)-pow(RPzPB-(RPzP1+RPzP2+RPzP3),2)");
             columns_to_save.push_back("Chi2pipiMinusChi2KK");
@@ -278,7 +278,7 @@ void calculate_columns(
         }
         columns_to_save.push_back("RFDeltaT");
         data = data
-                    .Alias("ProtonVertexZ","RVzP1")
+                    .Alias("ProtonVertexZ","ProdVz")
                     .Alias("NumUnusedShowers","NumNeutralHypos")
                     .Alias("Chi2NDF","Chi2DOF");
         columns_to_save.push_back("ProtonVertexZ");
