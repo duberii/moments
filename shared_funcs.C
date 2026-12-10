@@ -476,95 +476,6 @@ void makeDir(TString dirString)
     }
 }
 
-class AcceptanceMatrix {
-    public:
-    int maxL;
-    int nThreads;
-    TH1D* genMC_hist;
-    int nBins;
-    double xMin;
-    double xMax;
-    double bin_size;
-    int dimension;
-    bool is_bootstrap;
-    std::vector<std::vector<std::vector<double>>> thread_matrices;
-    std::vector<TMatrixD> acceptance_matrices;
-    std::vector<MomentsArray> moments_arrays;
-    
-    AcceptanceMatrix(int n_bins, double x_min, double x_max, int max_l, int n_threads, TH1D* genMC_mass_figure, bool is_bootstrap) 
-    : maxL(max_l)
-    , nThreads(n_threads)
-    , genMC_hist(genMC_mass_figure)
-    , nBins(n_bins)
-    , xMin(x_min)
-    , xMax(x_max)
-    , dimension(3*(max_l+1)*(max_l+2)/2 - max_l-1)
-    , is_bootstrap(is_bootstrap)
-    , thread_matrices(std::vector<std::vector<std::vector<double>>>(nThreads, std::vector<std::vector<double>>(n_bins,std::vector<double>(dimension*dimension))))
-    , acceptance_matrices(std::vector<TMatrixD>(n_bins, TMatrixD(3*(max_l+1)*(max_l+2)/2 - max_l-1,3*(max_l+1)*(max_l+2)/2 - max_l-1)))
-    , moments_arrays(std::vector<MomentsArray>(nThreads,MomentsArray(max_l))) {
-        bin_size = (xMax-xMin)/nBins;
-    }
-    void make_matrix_by_event(unsigned int thread_number, double PolarizationDegree, double helCosTheta, double helPhi, double PolarizationAngleReac, double MesonMass, double full_weight) {
-        if (full_weight == 0) {
-            return;
-        }
-        moments_arrays[thread_number].Reset(helCosTheta, helPhi, PolarizationAngleReac, PolarizationDegree);
-        int binNumber = floor((MesonMass-xMin)/bin_size)+1;
-        if (binNumber < 1 || binNumber > nBins) {
-            return;
-        }
-        int dimension = moments_arrays[thread_number].dimension;
-        for (int rowNo = 0; rowNo < dimension; rowNo++) {
-            const std::array<int,3>& indices_1 = moments_arrays[thread_number].getAlphaLM(rowNo);
-            int alpha = indices_1[0];
-            int L = indices_1[1];
-            int M = indices_1[2];
-            double moment_1 = moments_arrays[thread_number].getMoment(rowNo);
-            double transpose_prefactor = matrix_element_prefactor(alpha, L, M, PolarizationDegree);
-            for (int colNo = 0; colNo <= rowNo; colNo++) {
-                const std::array<int,3>& indices_2 = moments_arrays[thread_number].getAlphaLM(colNo);
-                int alphaPrime = indices_2[0];
-                int LPrime = indices_2[1];
-                int MPrime = indices_2[2];
-                double moment_2 = moments_arrays[thread_number].getMoment(colNo);
-
-                double nominal_prefactor = matrix_element_prefactor(alphaPrime, LPrime, MPrime, PolarizationDegree);
-                thread_matrices[thread_number][binNumber-1][rowNo*dimension+colNo] += full_weight*nominal_prefactor*moment_1*moment_2;
-                if (rowNo != colNo) {
-                    thread_matrices[thread_number][binNumber-1][colNo*dimension+rowNo] += full_weight*transpose_prefactor*moment_1*moment_2;
-                }
-            }
-        }
-    }
-    void makeMatrix() {
-        std::cout << "finished foreachslot" << std::endl;
-        for (int bin=0; bin< nBins; bin++) {
-            for (int thread_num=0; thread_num < nThreads; thread_num++) {
-                for (int rowNo = 0; rowNo < dimension; rowNo++) {
-                    for (int colNo = 0; colNo < dimension; colNo++) {
-                        acceptance_matrices[bin](rowNo,colNo)+=thread_matrices[thread_num][bin][rowNo*dimension+colNo];
-                    }
-                }
-            }
-            double n_gen_events_in_bin = genMC_hist->GetBinContent(bin+1);
-            acceptance_matrices[bin] *= 1./n_gen_events_in_bin;
-        }
-    }
-    double matrix_element_prefactor(int alpha, int L, int M, double PolarizationDegree) {
-        double prefactor = 2.0*TMath::Pi()*TMath::Pi()*(2.0*L+1);
-        if (M != 0) {
-            prefactor *= 2.0;
-        }
-        if (alpha == 0) {
-            prefactor *= 2.0;
-        } else {
-            prefactor *= PolarizationDegree*PolarizationDegree;
-        }
-        return prefactor;
-    }
-};
-
 class MomentsVector {
     public:
     int maxL;
@@ -576,9 +487,7 @@ class MomentsVector {
     int dimension;
     bool isBootstrap;
     std::vector<std::vector<std::vector<double>>> thread_moment_values;
-    std::vector<std::vector<std::vector<double>>> thread_sumw2;
     std::vector<std::vector<double>> compiled_moments;
-    std::vector<std::vector<double>> compiled_sumw2;
     ReactionSpecs* reaction;
     std::vector<std::unique_ptr<TH1D>> moments_histograms;
     std::vector<std::unique_ptr<TH1D>> moments_histograms_raw;
@@ -593,9 +502,7 @@ class MomentsVector {
     , dimension(3*(max_l+1)*(max_l+2)/2 - max_l-1)
     , isBootstrap(is_bootstrap)
     , thread_moment_values(std::vector<std::vector<std::vector<double>>>(n_threads,std::vector<std::vector<double>>(n_bins, std::vector<double>(3*(max_l+1)*(max_l+2)/2 - max_l-1))))
-    , thread_sumw2(std::vector<std::vector<std::vector<double>>>(n_threads,std::vector<std::vector<double>>(n_bins, std::vector<double>(3*(max_l+1)*(max_l+2)/2 - max_l-1))))
     , compiled_moments(std::vector<std::vector<double>>(n_bins, std::vector<double>(3*(max_l+1)*(max_l+2)/2 - max_l-1)))
-    , compiled_sumw2(std::vector<std::vector<double>>(n_bins, std::vector<double>(3*(max_l+1)*(max_l+2)/2 - max_l-1)))
     , reaction(reac)
     , moments_arrays(std::vector<MomentsArray>(n_threads,MomentsArray(max_l)))
     {
@@ -613,7 +520,6 @@ class MomentsVector {
         for (int rowNo = 0; rowNo < dimension; rowNo++) {
             double moment = moments_arrays[thread_number].getMoment(rowNo);
             thread_moment_values[thread_number][binNumber][rowNo] += full_weight*moment;
-            thread_sumw2[thread_number][binNumber][rowNo] += full_weight*moment*moment;
         }
     }
     void compile_thread_results() {
@@ -621,7 +527,6 @@ class MomentsVector {
             for (int thread_num=0; thread_num < nThreads; thread_num++) {
                 for (int index = 0; index < dimension; index++) {
                     compiled_moments[bin][index]+= thread_moment_values[thread_num][bin][index];
-                    compiled_sumw2[bin][index] += thread_sumw2[thread_num][bin][index];
                 }
             }
         }
@@ -642,21 +547,105 @@ class MomentsVector {
             moments_histograms_raw.back()->SetDirectory(nullptr);
             for (int bin=0; bin < nBins; bin++) {
                 double moment_val = compiled_moments[bin][index];
-                double moment_sumw2 = compiled_sumw2[bin][index];
                 moments_histograms_raw.back()->SetBinContent(bin+1,moment_val);
-                moments_histograms_raw.back()->SetBinError(bin+1, sqrt(moment_sumw2));
                 if (index != 0) {
                     double normalized_moment_val = (compiled_moments[bin][0] == 0) ? -999. : moment_val/compiled_moments[bin][0];
                     double N_events = 2*TMath::Pi() * compiled_moments[bin][0];
-                    double uncertainty = 2*TMath::Pi()*sqrt((moment_sumw2)/(N_events*N_events) - (moment_val*moment_val)/(N_events*N_events*N_events));
                     moments_histograms.back()->SetBinContent(bin+1, normalized_moment_val);
-                    moments_histograms.back()->SetBinError(bin+1, uncertainty);
                 } else {
                     moments_histograms.back()->SetBinContent(bin+1, 1.00);
-                    moments_histograms.back()->SetBinError(bin+1, 0.00);
                 }
             }
         }
+    }
+};
+
+class AcceptanceMatrix {
+    public:
+    int maxL;
+    int nThreads;
+    TH1D* genMC_hist;
+    int nBins;
+    double xMin;
+    double xMax;
+    double bin_size;
+    int dimension;
+    bool is_bootstrap;
+    std::vector<std::vector<std::vector<double>>> thread_matrices;
+    std::vector<TMatrixD> acceptance_matrices;
+    MomentsVector moments_vector;
+    
+    AcceptanceMatrix(int n_bins, double x_min, double x_max, int max_l, int n_threads, TH1D* genMC_mass_figure, bool is_bootstrap, ReactionSpecs* reac) 
+    : maxL(max_l)
+    , nThreads(n_threads)
+    , genMC_hist(genMC_mass_figure)
+    , nBins(n_bins)
+    , xMin(x_min)
+    , xMax(x_max)
+    , dimension(3*(max_l+1)*(max_l+2)/2 - max_l-1)
+    , is_bootstrap(is_bootstrap)
+    , thread_matrices(std::vector<std::vector<std::vector<double>>>(nThreads, std::vector<std::vector<double>>(n_bins,std::vector<double>(dimension*dimension))))
+    , acceptance_matrices(std::vector<TMatrixD>(n_bins, TMatrixD(3*(max_l+1)*(max_l+2)/2 - max_l-1,3*(max_l+1)*(max_l+2)/2 - max_l-1)))
+    , moments_vector(n_bins, x_min, x_max, max_l, n_threads, reac, is_bootstrap) {
+        bin_size = (xMax-xMin)/nBins;
+    }
+    void make_matrix_by_event(unsigned int thread_number, double PolarizationDegree, double helCosTheta, double helPhi, double PolarizationAngleReac, double MesonMass, double full_weight) {
+        if (full_weight == 0) {
+            return;
+        }
+        moments_vector.moments_arrays[thread_number].Reset(helCosTheta, helPhi, PolarizationAngleReac, PolarizationDegree);
+        int binNumber = floor((MesonMass-xMin)/bin_size)+1;
+        if (binNumber < 1 || binNumber > nBins) {
+            return;
+        }
+        int dimension = moments_vector.moments_arrays[thread_number].dimension;
+        for (int rowNo = 0; rowNo < dimension; rowNo++) {
+            const std::array<int,3>& indices_1 = moments_vector.moments_arrays[thread_number].getAlphaLM(rowNo);
+            int alpha = indices_1[0];
+            int L = indices_1[1];
+            int M = indices_1[2];
+            double moment_1 = moments_vector.moments_arrays[thread_number].getMoment(rowNo);
+            moments_vector.thread_moment_values[thread_number][binNumber-1][rowNo]+= full_weight*moment_1;
+            double transpose_prefactor = matrix_element_prefactor(alpha, L, M, PolarizationDegree);
+            for (int colNo = 0; colNo <= rowNo; colNo++) {
+                const std::array<int,3>& indices_2 = moments_vector.moments_arrays[thread_number].getAlphaLM(colNo);
+                int alphaPrime = indices_2[0];
+                int LPrime = indices_2[1];
+                int MPrime = indices_2[2];
+                double moment_2 = moments_vector.moments_arrays[thread_number].getMoment(colNo);
+                double nominal_prefactor = matrix_element_prefactor(alphaPrime, LPrime, MPrime, PolarizationDegree);
+                thread_matrices[thread_number][binNumber-1][rowNo*dimension+colNo] += full_weight*nominal_prefactor*moment_1*moment_2;
+                if (rowNo != colNo) {
+                    thread_matrices[thread_number][binNumber-1][colNo*dimension+rowNo] += full_weight*transpose_prefactor*moment_1*moment_2;
+                }
+            }
+        }
+    }
+    void makeMatrix() {
+        for (int bin=0; bin< nBins; bin++) {
+            for (int thread_num=0; thread_num < nThreads; thread_num++) {
+                for (int rowNo = 0; rowNo < dimension; rowNo++) {
+                    for (int colNo = 0; colNo < dimension; colNo++) {
+                        acceptance_matrices[bin](rowNo,colNo)+=thread_matrices[thread_num][bin][rowNo*dimension+colNo];
+                    }
+                }
+            }
+            moments_vector.compile_thread_results();
+            double n_gen_events_in_bin = genMC_hist->GetBinContent(bin+1);
+            acceptance_matrices[bin] *= 1./n_gen_events_in_bin;
+        }
+    }
+    double matrix_element_prefactor(int alpha, int L, int M, double PolarizationDegree) {
+        double prefactor = 2.0*TMath::Pi()*TMath::Pi()*(2.0*L+1);
+        if (M != 0) {
+            prefactor *= 2.0;
+        }
+        if (alpha == 0) {
+            prefactor *= 2.0;
+        } else {
+            prefactor *= PolarizationDegree*PolarizationDegree;
+        }
+        return prefactor;
     }
 };
 

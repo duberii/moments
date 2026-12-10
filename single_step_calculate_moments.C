@@ -72,10 +72,8 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
         ROOT::RDF::RResultPtr<TH1D> negTHistPtr_genMC = moments_df_data.Histo1D<double>(ROOT::RDF::TH1DModel("NegT", TString::Format("-t for %s; -t' (GeV^{2}); Counts", analysis_info.reaction.getReaction().Data()).Data(), analysis_info.n_bins, 0.2, 1.0), "MandelstamNegT", "FullWeight");
 
         MomentsVector mv_data(analysis_info.n_bins, analysis_info.meson_mass_min, analysis_info.meson_mass_max, maxL, nThreads, &analysis_info.reaction, is_bootstrap);
-        MomentsVector mv_accMC(analysis_info.n_bins, analysis_info.meson_mass_min, analysis_info.meson_mass_max, maxL, nThreads, &analysis_info.reaction, is_bootstrap);
         MomentsVector mv_genMC(analysis_info.n_bins, analysis_info.meson_mass_min, analysis_info.meson_mass_max, maxL, nThreads, &analysis_info.reaction, is_bootstrap);
         MomentsVector* mv_ptr_data = &mv_data;
-        MomentsVector* mv_ptr_accMC = &mv_accMC;
         MomentsVector* mv_ptr_genMC = &mv_genMC;
 
         //open output file
@@ -104,32 +102,6 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
         fout_data.reset();
         gROOT->cd();
 
-        moments_df_accMC.ForeachSlot([mv_ptr_accMC](unsigned int thread_num, double PolarizationDegree, double helCosTheta, double helPhi, double PolarizationAngleReac, double MesonMass, double full_weight){mv_ptr_accMC->make_moments_by_event(thread_num,PolarizationDegree, helCosTheta, helPhi,PolarizationAngleReac, MesonMass, full_weight);},{"PolarizationDegree","helCosTheta","helPhi","PolarizationAngleReac","MesonResonanceMass","FullWeight"});
-        mv_accMC.compile_thread_results();
-        std::unique_ptr<TFile> fout_accMC(TFile::Open(TString::Format("%s/accMC/moments_%s.root",analysis_info.output_directory.Data(),file_label.Data()),"RECREATE"));
-        fout_accMC->cd();
-        TH1D* massHist_accMC = massHistPtr_accMC.GetPtr();
-        TH1D* baryonHist2_accMC = mass2HistPtr_accMC.GetPtr();
-        TH1D* baryonHist3_accMC = mass3HistPtr_accMC.GetPtr();
-        TH2D* angularDist_accMC = angularDistPtr_accMC.GetPtr();
-        TH1D* negTHist_accMC = negTHistPtr_accMC.GetPtr();
-        negTHist_accMC->Write();
-        baryonHist2_accMC->Write();
-        baryonHist3_accMC->Write();
-        angularDist_accMC->Write();
-        massHist_accMC->Write();
-        for (int i = 0; i < mv_accMC.moments_histograms.size(); i++) {
-            mv_accMC.moments_histograms[i]->Write();
-            if (analysis_info.use_luminosities) {
-                mv_accMC.moments_histograms_raw[i]->Scale(6.2832/(analysis_info.luminosities[file_label]*analysis_info.branching_fraction));
-            }
-            mv_accMC.moments_histograms_raw[i]->Write();
-        }
-        fout_accMC->Close();
-        fout_accMC.reset();
-        gROOT->cd();
-
-
         moments_df_genMC.ForeachSlot([mv_ptr_genMC](unsigned int thread_num, double PolarizationDegree, double helCosTheta, double helPhi, double PolarizationAngleReac, double MesonMass, double full_weight){mv_ptr_genMC->make_moments_by_event(thread_num,PolarizationDegree, helCosTheta, helPhi,PolarizationAngleReac, MesonMass, full_weight);},{"PolarizationDegree","helCosTheta","helPhi","PolarizationAngleReac","MesonResonanceMass","FullWeight"});
         mv_genMC.compile_thread_results();
         std::unique_ptr<TFile> fout_genMC(TFile::Open(TString::Format("%s/genMC/moments_%s.root",analysis_info.output_directory.Data(), file_label.Data()),"RECREATE"));
@@ -155,15 +127,17 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
         fout_genMC->Close();
         fout_genMC.reset();
         gROOT->cd();
+
         // ========================================================================================
-        // Begin making the acceptance matrix
+        // Begin making the acceptance matrix and calculate moments for accMC
         // ========================================================================================
 
         
-        AcceptanceMatrix acceptance_matrix(analysis_info.n_bins, analysis_info.meson_mass_min, analysis_info.meson_mass_max, maxL, nThreads, massHist_genMC, is_bootstrap);
+        AcceptanceMatrix acceptance_matrix(analysis_info.n_bins, analysis_info.meson_mass_min, analysis_info.meson_mass_max, maxL, nThreads, massHist_genMC, is_bootstrap, &analysis_info.reaction);
         AcceptanceMatrix* acceptance_matrix_ptr = &acceptance_matrix;
         moments_df_accMC.ForeachSlot([acceptance_matrix_ptr](unsigned int thread_num, double PolarizationDegree, double helCosTheta, double helPhi, double PolarizationAngleReac, double MesonMass, double full_weight){acceptance_matrix_ptr->make_matrix_by_event(thread_num,PolarizationDegree, helCosTheta, helPhi,PolarizationAngleReac, MesonMass, full_weight);},{"PolarizationDegree","helCosTheta","helPhi","PolarizationAngleReac","MesonResonanceMass","FullWeight"});
         acceptance_matrix.makeMatrix();
+        MomentsVector& mv_accMC = acceptance_matrix.moments_vector;
 
         //open output file
         std::unique_ptr<TFile> acceptance_matrix_fout(TFile::Open(TString::Format("%s/accMC/acceptance_matrix_%s.root",analysis_info.output_directory.Data(),file_label.Data()),"RECREATE"));
@@ -185,6 +159,29 @@ void single_step_calculate_moments(const char* dataset_name, int maxL, int boots
         }
         acceptance_matrix_fout->Close();
         acceptance_matrix_fout.reset();
+
+        std::unique_ptr<TFile> fout_accMC(TFile::Open(TString::Format("%s/accMC/moments_%s.root",analysis_info.output_directory.Data(),file_label.Data()),"RECREATE"));
+        fout_accMC->cd();
+        TH1D* massHist_accMC = massHistPtr_accMC.GetPtr();
+        TH1D* baryonHist2_accMC = mass2HistPtr_accMC.GetPtr();
+        TH1D* baryonHist3_accMC = mass3HistPtr_accMC.GetPtr();
+        TH2D* angularDist_accMC = angularDistPtr_accMC.GetPtr();
+        TH1D* negTHist_accMC = negTHistPtr_accMC.GetPtr();
+        negTHist_accMC->Write();
+        baryonHist2_accMC->Write();
+        baryonHist3_accMC->Write();
+        angularDist_accMC->Write();
+        massHist_accMC->Write();
+        for (int i = 0; i < mv_accMC.moments_histograms.size(); i++) {
+            mv_accMC.moments_histograms[i]->Write();
+            if (analysis_info.use_luminosities) {
+                mv_accMC.moments_histograms_raw[i]->Scale(6.2832/(analysis_info.luminosities[file_label]*analysis_info.branching_fraction));
+            }
+            mv_accMC.moments_histograms_raw[i]->Write();
+        }
+        fout_accMC->Close();
+        fout_accMC.reset();
+        gROOT->cd();
 
         // ========================================================================================
         // Begin acceptance correcting
