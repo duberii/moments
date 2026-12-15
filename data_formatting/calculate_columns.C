@@ -188,7 +188,6 @@ void calculate_columns(
     const char* input_filename,
     const char* output_filename,
     const char* final_state,
-    bool isGenMC,
     const char* run_period="Spring_2020")
 {
     int nThreads = std::stoi(std::getenv("SLURM_CPUS_PER_TASK"));
@@ -199,8 +198,6 @@ void calculate_columns(
     std::cout << "Input:  " << input_filename << std::endl;
     std::cout << "Output: " << output_filename << std::endl;
     std::cout << "Final State:   " << final_state << std::endl;
-    std::cout << "is gen MC?      " << isGenMC << std::endl;
-    std::cout << "========================================" << std::endl;
     std::vector<std::string> columns_to_save = {"PolarizationAngleLab","labCosTheta","labPhi","helCosTheta","helPhi","PolarizationAngleReac","BeamEnergy","gjCosTheta","gjPhi","VanHoveOmega","VanHoveX","VanHoveY","PolarizationDegree","BaryonResonanceMass2","BaryonResonanceMass3","MesonResonanceMass","MandelstamNegT","Weight"};
     
     bool is_kskl = (std::string(final_state) == "kskl");
