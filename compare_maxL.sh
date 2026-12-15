@@ -51,8 +51,8 @@ if $copy_input_files; then
     done < <(/N/u/rdube/Quartz/work/moments_workflow/analysis_info "${dataset}" "independent_files")
 fi
 
-root -b -q -x -e ".L /N/u/rdube/Quartz/work/moments_workflow/aggregate_results.C+" -e ".L /N/u/rdube/Quartz/work/moments_workflow/comparison_plots.C+" -e ".L /N/u/rdube/Quartz/work/moments_workflow/maxL_comparison_plots.C+" -e ".L /N/u/rdube/Quartz/work/moments_workflow/single_step_calculate_moments.C" -e ".L /N/u/rdube/Quartz/work/moments_workflow/single_step_calculate_moments_parasite.C" || exit 1
+root -b -q -x -e ".L /N/u/rdube/Quartz/work/moments_workflow/aggregate_results.C+" -e ".L /N/u/rdube/Quartz/work/moments_workflow/comparison_plots.C+" -e ".L /N/u/rdube/Quartz/work/moments_workflow/maxL_comparison_plots.C+" -e ".L /N/u/rdube/Quartz/work/moments_workflow/single_step_calculate_moments.C" || exit 1
 
-array_job_id=$(sbatch --array=0-${n_bootstraps} --output="/dev/null" --parsable /N/u/rdube/Quartz/work/moments_workflow/compare_maxL.slurm "${working_directory}" "${dataset}" "${max_L_in_list}" ${all_L_to_compare})
+array_job_id=$(sbatch --array=0-${n_bootstraps} --output="/dev/null" --parsable /N/u/rdube/Quartz/work/moments_workflow/compare_maxL.slurm "${working_directory}" "${dataset}" "${maxL_vector}" ${all_L_to_compare} )
 
 sbatch --parsable --kill-on-invalid-dep=yes --dependency=afterok:${array_job_id} --output="${working_directory}/${dataset}/aggregation.out" /N/u/rdube/Quartz/work/moments_workflow/aggregation.slurm ${debug} "${output_directory}" "${working_directory}" "${dataset}" "${n_bootstraps}" "${maxL_vector}" ${all_L_to_compare}

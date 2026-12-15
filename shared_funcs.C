@@ -23,6 +23,7 @@
 #include "TMatrixD.h"
 #include "TSystem.h"
 #include "THStack.h"
+#include <limits>
 
 void set_histogram_bounds(std::vector<TH1D*> histograms) {
     double y_max = 0.0;
@@ -36,6 +37,25 @@ void set_histogram_bounds(std::vector<TH1D*> histograms) {
         hist->SetMinimum(y_min);
     }
 }
+
+class MomentsFileManager {
+    public:
+    MomentsFileManager() = default;
+    void write_values(std::vector<double>& data_to_write, TString path) {
+        std::ofstream out(path.Data());
+        out.precision(std::numeric_limits<double>::max_digits10);
+        for (double d : data_to_write) out << d << '\n';
+    }
+    std::vector<double> read_values(TString path) {
+        std::ifstream in(path.Data());
+        std::vector<double> data;
+        double d;
+        while (in >> d) {
+            data.push_back(d);
+        }
+        return data;
+    }
+};
 
 double d_lm0(int L, int M, double costheta)
 {
@@ -492,6 +512,7 @@ class MomentsVector {
     std::vector<std::unique_ptr<TH1D>> moments_histograms;
     std::vector<std::unique_ptr<TH1D>> moments_histograms_raw;
     std::vector<MomentsArray> moments_arrays;
+    std::vector<double> moments;
     
     MomentsVector(double n_bins, double x_min, double x_max, int max_l, int n_threads, ReactionSpecs* reac, bool is_bootstrap) 
     : maxL(max_l)
@@ -507,6 +528,7 @@ class MomentsVector {
     , moments_arrays(std::vector<MomentsArray>(n_threads,MomentsArray(max_l)))
     {
         bin_size = (xMax-xMin)/nBins;
+        moments.reserve(nBins*dimension);
     }
     void make_moments_by_event(unsigned int thread_number, double PolarizationDegree, double helCosTheta, double helPhi, double PolarizationAngleReac, double MesonMass, double full_weight) {
         if (full_weight == 0) {
@@ -526,35 +548,13 @@ class MomentsVector {
         for (int bin=0; bin< nBins; bin++) {
             for (int thread_num=0; thread_num < nThreads; thread_num++) {
                 for (int index = 0; index < dimension; index++) {
-                    compiled_moments[bin][index]+= thread_moment_values[thread_num][bin][index];
+                    compiled_moments[bin][index] += thread_moment_values[thread_num][bin][index];
                 }
             }
         }
         for (int index = 0; index < dimension; index++) {
-            const std::array<int,3>& indices = moments_arrays[0].getAlphaLM(index);
-            int alpha = indices[0];
-            int L = indices[1];
-            int M = indices[2];
-            TString fig_name_raw = TString::Format("H_%i_%i_%i_raw", alpha, L, M);
-            TString fig_name = TString::Format("H_%i_%i_%i", alpha, L, M);
-            TString title_raw = TString::Format("H^{%i}(%i%i) for %s; %s (GeV/c^{2}) ; H^{%i}(%i%i)",alpha, L, M, reaction->getReaction().Data(), reaction->massString({2,3}).Data(),alpha, L, M);
-            TString title = TString::Format("#LT_{}H^{%i}(%i%i)#GT for %s; %s (GeV/c^{2}) ; #LT_{}H^{%i}(%i%i)#GT",alpha, L, M, reaction->getReaction().Data(), reaction->massString({2,3}).Data(),alpha, L, M);
-            moments_histograms.push_back(std::make_unique<TH1D>(fig_name,title,nBins, xMin, xMax));
-            moments_histograms_raw.push_back(std::make_unique<TH1D>(fig_name_raw,title_raw,nBins, xMin, xMax));
-            moments_histograms.back()->SetStats(0);
-            moments_histograms_raw.back()->SetStats(0);
-            moments_histograms.back()->SetDirectory(nullptr);
-            moments_histograms_raw.back()->SetDirectory(nullptr);
-            for (int bin=0; bin < nBins; bin++) {
-                double moment_val = compiled_moments[bin][index];
-                moments_histograms_raw.back()->SetBinContent(bin+1,moment_val);
-                if (index != 0) {
-                    double normalized_moment_val = (compiled_moments[bin][0] == 0) ? -999. : moment_val/compiled_moments[bin][0];
-                    double N_events = 2*TMath::Pi() * compiled_moments[bin][0];
-                    moments_histograms.back()->SetBinContent(bin+1, normalized_moment_val);
-                } else {
-                    moments_histograms.back()->SetBinContent(bin+1, 1.00);
-                }
+            for (int bin=0; bin< nBins; bin++) {
+                moments.push_back(compiled_moments[bin][index]);
             }
         }
     }
