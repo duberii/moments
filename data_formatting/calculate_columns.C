@@ -224,6 +224,30 @@ void calculate_columns(
         input_file->Close();
         return;
     }
+    bool isGenMC;
+    bool isAccMC;
+    bool isData;
+    TBranch* generated_beam_energy_branch = input_tree->GetBranch("MCEnPB");
+    TBranch* reconstructed_beam_energy_branch = input_tree->GetBranch("EnPB");
+    if (generated_beam_energy_branch == nullptr) {
+        isData= true;
+        isGenMC = false;
+        isAccMC = false;
+    } else {
+        isData=false;
+        if (reconstructed_beam_energy_branch == nullptr) {
+            isGenMC = true;
+            isAccMC = false;
+        } else {
+            isGenMC = false;
+            isAccMC = true;
+        }
+    }
+
+    std::cout << "is gen MC?      " << isGenMC << std::endl;
+    std::cout << "is acc MC?      " << isAccMC << std::endl;
+    std::cout << "is data?      " << isData << std::endl;
+    std::cout << "========================================" << std::endl;
     TFile* input_file_friend = nullptr;
     TTree* friend_tree = nullptr;
     //get friend tree
@@ -269,6 +293,15 @@ void calculate_columns(
                         .Define("EnP3","0.938 + EnPB - EnP1 - EnP2")
                         .Define("MissingMass","sqrt(pow(((REnPB+0.938272)-(REnP1+REnP2)),2)-pow(((RPxPB+0.0)-(RPxP1+RPxP2)),2)-pow(((RPyPB+0.0)-(RPyP1+RPyP2)),2)-pow(((RPzPB+0.0)-(RPzP1+RPzP2)),2))")
                         .Alias("KSFlightSignificance","VeeLSigmaP2");
+            if (isAccMC) {
+                data = data
+                            .Define("MCPxP3", "MCPxPB - MCPxP1 - MCPxP2")
+                            .Define("MCPyP3", "MCPyPB - MCPyP1 - MCPyP2")
+                            .Define("MCPzP3", "MCPzPB - MCPzP1 - MCPzP2")
+                            .Define("MCEnP3","0.938 + MCEnPB - MCEnP1 - MCEnP2")
+                            .Alias("BeamEnergyTruth","MCEnPB")
+                columns_to_save.push_back("BeamEnergyTruth");
+            }
             columns_to_save.push_back("KSFlightSignificance");
             columns_to_save.push_back("MissingMass");
             columns_to_save.push_back("KSMass");
@@ -326,6 +359,29 @@ void calculate_columns(
             .Define("helCosTheta","hel_angles[0]")
             .Define("helPhi","hel_angles[1]")
             .Define("PolarizationAngleReac","hel_angles[2]");
+    if (isAccMC) {
+        data = data
+                .Define("MesonResonanceMassTruth","sqrt((MCEnP2+MCEnP3)*(MCEnP2+MCEnP3)-(MCPxP2+MCPxP3)*(MCPxP2+MCPxP3)-(MCPyP2+MCPyP3)*(MCPyP2+MCPyP3)-(MCPzP2+MCPzP3)*(MCPzP2+MCPzP3))")
+                .Define("MandelstamNegTTruth","-1*(pow(((0.938272)-(MCEnP1)),2)-pow(((0.0)-(MCPxP1)),2)-pow(((0.0)-(MCPyP1)),2)-pow(((0.0)-(MCPzP1)),2))+pow((pow(((MCEnPB+0.938272)-(MCEnP1)),2)-pow(((MCPxPB+0.0)-(MCPxP1)),2)-pow(((MCPyPB+0.0)-(MCPyP1)),2)-pow(((MCPzPB+0.0)-(MCPzP1)),2))/(2*(sqrt(pow(((MCEnPB+0.938272)),2)-pow(((MCPxPB+0.0)),2)-pow(((MCPyPB+0.0)),2)-pow(((MCPzPB+0.0)),2)))),2)-pow(sqrt(pow(FSMath::boostEnergy(0.0,0.0,0.0,0.938272,MCPxPB,MCPyPB,MCPzPB,MCEnPB+0.938272),2)-0.938*0.938)-sqrt(pow(FSMath::boostEnergy(MCPxP1,MCPyP1,MCPzP1,MCEnP1,MCPxPB,MCPyPB,MCPzPB,MCEnPB+0.938272),2)-0.938*0.938),2)")
+                .Define("gjPhiTruth","FSMath::gjphi(MCPxP2, MCPyP2, MCPzP2, MCEnP2, MCPxP3, MCPyP3, MCPzP3, MCEnP3, MCPxP1, MCPyP1, MCPzP1, MCEnP1, MCPxPB, MCPyPB, MCPzPB, MCEnPB)")
+                .Define("gjCosThetaTruth","FSMath::gjcostheta(MCPxP2, MCPyP2, MCPzP2, MCEnP2, MCPxP3, MCPyP3, MCPzP3, MCEnP3, MCPxPB, MCPyPB, MCPzPB, MCEnPB)")
+                .Define("hel_angles_truth","helicity_angles(MCPxPB, MCPyPB, MCPzPB, MCEnPB, MCPxP1, MCPyP1, MCPzP1, MCEnP1, MCPxP2, MCPyP2, MCPzP2, MCEnP2, MCPxP3, MCPyP3, MCPzP3, MCEnP3, PolarizationAngleLab)")
+                .Define("helCosThetaTruth","hel_angles_truth[0]")
+                .Define("helPhiTruth","hel_angles_truth[1]")
+                .Define("PolarizationAngleReacTruth","hel_angles_truth[2]");
+            //    .Define("BaryonResonanceMass2","sqrt((EnP1+EnP2)*(EnP1+EnP2)-(PxP1+PxP2)*(PxP1+PxP2)-(PyP1+PyP2)*(PyP1+PyP2)-(PzP2+PzP1)*(PzP2+PzP1))")
+            //    .Define("BaryonResonanceMass3","sqrt((EnP1+EnP3)*(EnP1+EnP3)-(PxP1+PxP3)*(PxP1+PxP3)-(PyP1+PyP3)*(PyP1+PyP3)-(PzP3+PzP1)*(PzP3+PzP1))")
+            //    .Define("VanHoveX","FSMath::vanHoveX(PxP1,PyP1,PzP1,EnP1,PxP2,PyP2,PzP2,EnP2,PxP3,PyP3,PzP3,EnP3)")
+            //    .Define("VanHoveY","FSMath::vanHoveY(PxP1,PyP1,PzP1,EnP1,PxP2,PyP2,PzP2,EnP2,PxP3,PyP3,PzP3,EnP3)")
+            //    .Define("VanHoveOmega","FSMath::vanHoveomega(PxP1,PyP1,PzP1,EnP1,PxP2,PyP2,PzP2,EnP2,PxP3,PyP3,PzP3,EnP3)")
+        columns_to_save.push_back("MesonResonanceMassTruth");
+        columns_to_save.push_back("MandelstamNegTTruth");
+        columns_to_save.push_back("gjPhiTruth");
+        columns_to_save.push_back("gjCosThetaTruth");
+        columns_to_save.push_back("helCosThetaTruth");
+        columns_to_save.push_back("helPhiTruth");
+        columns_to_save.push_back("PolarizationAngleReacTruth");
+    }
 
     // ============================================
     // Save and cleanup
