@@ -29,8 +29,8 @@ void set_histogram_bounds(std::vector<TH1D*> histograms) {
     double y_max = 0.0;
     double y_min = 0.0;
     for (TH1D* hist : histograms) {
-        y_max = max(0.0,1.1*hist->GetBinContent(hist->GetMaximumBin()));
-        y_min = min(0.0,1.1*hist->GetBinContent(hist->GetMinimumBin()));
+        y_max = max(y_max,1.1*hist->GetBinContent(hist->GetMaximumBin()));
+        y_min = min(y_min,1.1*hist->GetBinContent(hist->GetMinimumBin()));
     }
     for (TH1D* hist : histograms) {
         hist->SetMaximum(y_max);
@@ -181,7 +181,19 @@ AnalysisInfo getAnalysisInfo(std::string dataset_name) {
         analysis_info.global_cuts= TString::Format("std::fabs(BeamEnergy-8.5)<0.3&&std::fabs(MandelstamNegT-0.6)<0.4&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
         analysis_info.non_gen_MC_cuts = "std::fabs(ProtonVertexZ-65)<13&&NumUnusedTracks==0&&NumUnusedShowers<3&&KSFlightSignificance>6&&Chi2NDF<2&&std::fabs(MissingMass-0.5)<0.2";
         analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{0}_{S}","K^{0}_{L}"});
-        analysis_info.luminosities = std::map<TString,double>({{"kskl_sp17_pol0",5.1977},{"kskl_sp17_pol45",4.95599},{"kskl_sp17_pol90",5.42077},{"kskl_sp17_pol135",5.09782},{"kskl_sp18_pol0",15.0207},{"kskl_sp18_pol45",14.6655},{"kskl_sp18_pol90",14.472},{"kskl_sp18_pol135",15.2797},{"kskl_fa18_pol0",10.1941},{"kskl_fa18_pol45",9.28027},{"kskl_fa18_pol90",9.36105},{"kskl_fa18_pol135",9.01873}});
+        analysis_info.luminosities = std::map<TString,double>({
+            {"kskl_sp17_pol0",5.07521},
+            {"kskl_sp17_pol45",4.83095},
+            {"kskl_sp17_pol90",5.29417},
+            {"kskl_sp17_pol135",4.97222},
+            {"kskl_sp18_pol0",15.0207},
+            {"kskl_sp18_pol45",14.6655},
+            {"kskl_sp18_pol90",14.472},
+            {"kskl_sp18_pol135",15.2797},
+            {"kskl_fa18_pol0",10.1941},
+            {"kskl_fa18_pol45",9.28027},
+            {"kskl_fa18_pol90",9.36105},
+            {"kskl_fa18_pol135",9.01873}});
         analysis_info.use_luminosities = true;
         analysis_info.branching_fraction = 0.6920;
     } else if (dataset_name =="kskl_GlueX_I_combined_runperiods") {
@@ -277,7 +289,11 @@ AnalysisInfo getAnalysisInfo(std::string dataset_name) {
         analysis_info.global_cuts= TString::Format("std::fabs(BeamEnergy-8.5)<0.3&&std::fabs(MandelstamNegT-0.6)<0.4&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
         analysis_info.non_gen_MC_cuts = "std::fabs(ProtonVertexZ-65)<13&&NumUnusedTracks==0&&NumUnusedShowers<3&&KSFlightSignificance>6&&Chi2NDF<2&&std::fabs(MissingMass-0.5)<0.2";
         analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{0}_{S}","K^{0}_{L}"});
-        analysis_info.luminosities = std::map<TString,double>({{"kskl_fa18_pol0",10.1941},{"kskl_fa18_pol45",9.28027},{"kskl_fa18_pol90",9.36105},{"kskl_fa18_pol135",9.01873}});
+        analysis_info.luminosities = std::map<TString,double>({
+            {"kskl_fa18_pol0",10.1941},
+            {"kskl_fa18_pol45",9.28027},
+            {"kskl_fa18_pol90",9.36105},
+            {"kskl_fa18_pol135",9.01873}});
         analysis_info.use_luminosities = true;
         analysis_info.branching_fraction = 0.6920;
     } else if (dataset_name =="kskl_Spring_2017") {
@@ -289,7 +305,12 @@ AnalysisInfo getAnalysisInfo(std::string dataset_name) {
         analysis_info.n_bins = 30;
         analysis_info.global_cuts= TString::Format("std::fabs(BeamEnergy-8.5)<0.3&&std::fabs(MandelstamNegT-0.6)<0.4&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
         analysis_info.non_gen_MC_cuts = "std::fabs(ProtonVertexZ-65)<13&&NumUnusedTracks==0&&NumUnusedShowers<3&&KSFlightSignificance>6&&Chi2NDF<2&&std::fabs(MissingMass-0.5)<0.2";
-        analysis_info.luminosities = std::map<TString,double>({{"kskl_sp17_pol0",5.1977},{"kskl_sp17_pol45",4.95599},{"kskl_sp17_pol90",5.42077},{"kskl_sp17_pol135",5.09782}});
+        analysis_info.luminosities = std::map<TString,double>({
+            {"kskl_sp17_pol0",5.07521},
+            {"kskl_sp17_pol45",4.83095},
+            {"kskl_sp17_pol90",5.29417},
+            {"kskl_sp17_pol135",4.97222}});
+            std::map<TString,double>({{"kskl_sp17_pol0",5.1977},{"kskl_sp17_pol45",4.95599},{"kskl_sp17_pol90",5.42077},{"kskl_sp17_pol135",5.09782}});
         analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{0}_{S}","K^{0}_{L}"});
         analysis_info.use_luminosities = true;
         analysis_info.branching_fraction = 0.6920;
@@ -303,7 +324,11 @@ AnalysisInfo getAnalysisInfo(std::string dataset_name) {
         analysis_info.global_cuts= TString::Format("std::fabs(BeamEnergy-8.5)<0.3&&std::fabs(MandelstamNegT-0.6)<0.4&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
         analysis_info.non_gen_MC_cuts = "std::fabs(ProtonVertexZ-65)<13&&NumUnusedTracks==0&&NumUnusedShowers<3&&KSFlightSignificance>6&&Chi2NDF<2&&std::fabs(MissingMass-0.5)<0.2";
         analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{0}_{S}","K^{0}_{L}"});
-        analysis_info.luminosities = std::map<TString,double>({{"kskl_sp18_pol0",15.0207},{"kskl_sp18_pol45",14.6655},{"kskl_sp18_pol90",14.472},{"kskl_sp18_pol135",15.2797}});
+        analysis_info.luminosities = std::map<TString,double>({
+            {"kskl_sp18_pol0",15.0207},
+            {"kskl_sp18_pol45",14.6655},
+            {"kskl_sp18_pol90",14.472},
+            {"kskl_sp18_pol135",15.2797}});
         analysis_info.use_luminosities = true;
         analysis_info.branching_fraction = 0.6920;
     } else {
@@ -509,8 +534,6 @@ class MomentsVector {
     std::vector<std::vector<std::vector<double>>> thread_moment_values;
     std::vector<std::vector<double>> compiled_moments;
     ReactionSpecs* reaction;
-    std::vector<std::unique_ptr<TH1D>> moments_histograms;
-    std::vector<std::unique_ptr<TH1D>> moments_histograms_raw;
     std::vector<MomentsArray> moments_arrays;
     std::vector<double> moments;
     
@@ -655,6 +678,7 @@ void compare_results_files(std::vector<TString> file_paths, std::vector<TString>
     for (TString file_name : file_paths) {
         files_to_compare.push_back(std::unique_ptr<TFile>(TFile::Open(file_name,"READ")));
     }
+    bool use_two_columns = (files_to_compare.size() > 6);
     TCanvas canvas("canvas","canvas",700,500);
     TCanvas canvas_raw("canvas_raw","canvas_raw",700,500);
     for (int alpha = 0; alpha <3; alpha++) {
@@ -665,9 +689,13 @@ void compare_results_files(std::vector<TString> file_paths, std::vector<TString>
                 }
                 THStack moments("moments_stack",TString::Format("#LT_{}H^{%i}(%i%i)#GT for #gamma p -> p K_{S} K_{L}",alpha, L, M).Data());
                 THStack moments_raw("moments_stack_raw",TString::Format("H^{%i}(%i%i) for #gamma p -> p K_{S} K_{L}",alpha, L, M).Data());
-
-                TLegend legend(0.2,0.15);
-                TLegend legend_raw(0.2,0.15);
+                double legend_width = (use_two_columns) ? 0.4 : 0.2;
+                TLegend legend(legend_width,0.15);
+                TLegend legend_raw(legend_width,0.15);
+                if (use_two_columns) {
+                    legend.SetNColumns(2);
+                    legend_raw.SetNColumns(2);
+                }
                 bool any_present = false;
                 bool title_extracted = false;
                 TString x_axis_title;
@@ -729,5 +757,328 @@ void compare_results_files(std::vector<TString> file_paths, std::vector<TString>
         files_to_compare[i]->Close();
     }
 }
+
+class singleFileMomentsInterface {
+    public:
+    AnalysisInfo* analysis_info;
+    TString input_file_directory;
+    std::unique_ptr<TH1D> genMC_mass_histogram;
+    std::vector<TMatrixD> inverse_acceptance_matrices;
+    std::vector<TMatrixD> acceptance_matrices;
+    int nThreads;
+    int maxL;
+    int dimension;
+    int bootstrap_number;
+    bool is_bootstrap;
+    TString file_label;
+    TString output_directory;
+    TString base_dir;
+    int host_maxL;
+    std::map<TString,std::vector<double>> moments;
+    MomentsArray moments_array;
+    MomentsFileManager file_manager;
+
+    singleFileMomentsInterface(AnalysisInfo* analysis_info_ptr, const char* dataset_name, int max_l, int n_threads, int boot_num, TString f_label)
+    : maxL(max_l)
+    , analysis_info(analysis_info_ptr)
+    , nThreads(n_threads)
+    , bootstrap_number(boot_num)
+    , is_bootstrap(bootstrap_number>-1)
+    , file_label(f_label)
+    , input_file_directory((analysis_info->copy_input_files) ? TString::Format("%s/%s/data_files",analysis_info->working_directory.Data(),dataset_name) : analysis_info->input_path) 
+    , dimension(3*(maxL+1)*(maxL+2)/2 - maxL-1)
+    , output_directory((bootstrap_number > -1) ? TString::Format("%s/%s/%i/bootstraps/%i",analysis_info->working_directory.Data(), dataset_name,maxL, bootstrap_number) : TString::Format("%s/%s/%i/full",analysis_info->working_directory.Data(), dataset_name,maxL))
+    , base_dir(TString::Format("%s/%s",analysis_info->working_directory.Data(), dataset_name))
+    , moments_array(maxL)
+    {
+    }
+    std::vector<double> makeAcceptanceMatrices(ROOT::RDF::RNode& dataframe) {
+
+        // Run AcceptanceMatrix
+
+        AcceptanceMatrix acceptance_matrix(analysis_info->n_bins, analysis_info->meson_mass_min, analysis_info->meson_mass_max, maxL, nThreads, genMC_mass_histogram.get(), is_bootstrap, &analysis_info->reaction);
+        AcceptanceMatrix* acceptance_matrix_ptr = &acceptance_matrix;
+        dataframe.ForeachSlot([acceptance_matrix_ptr](unsigned int thread_num, double PolarizationDegree, double helCosTheta, double helPhi, double PolarizationAngleReac, double MesonMass, double full_weight){acceptance_matrix_ptr->make_matrix_by_event(thread_num,PolarizationDegree, helCosTheta, helPhi,PolarizationAngleReac, MesonMass, full_weight);},{"PolarizationDegree","helCosTheta","helPhi","PolarizationAngleReac","MesonResonanceMass","FullWeight"});
+        acceptance_matrix.makeMatrix();
+        MomentsVector& moments_vector = acceptance_matrix.moments_vector;
+   
+        // Save acceptance matrices
+    
+        std::unique_ptr<TFile> acceptance_matrix_fout(TFile::Open(TString::Format("%s/accMC/acceptance_matrix_%s.root",output_directory.Data(),file_label.Data()),"RECREATE"));
+        acceptance_matrix_fout->cd();
+        inverse_acceptance_matrices.reserve(acceptance_matrix.acceptance_matrices.size());
+        for (unsigned int i = 0; i < acceptance_matrix.acceptance_matrices.size(); i++) {
+            acceptance_matrix.acceptance_matrices[i].Write(TString::Format("acceptanceMatrix_%i",i));
+            TH2D matrixHist(acceptance_matrix.acceptance_matrices[i]);
+            matrixHist.SetDirectory(nullptr);
+            matrixHist.Write(TString::Format("acceptanceMatrixHistogram_%i",i));
+            TMatrixD inverse_matrix = acceptance_matrix.acceptance_matrices[i];
+            inverse_matrix.Invert();
+            inverse_matrix.Write(TString::Format("acceptanceMatrixInverse_%i",i));
+            TH2D matrixHistInverse(inverse_matrix);
+            matrixHistInverse.SetDirectory(nullptr);
+            matrixHistInverse.Write(TString::Format("acceptanceMatrixHistogramInverse_%i",i));
+            inverse_acceptance_matrices.push_back(std::move(inverse_matrix));
+        }
+        acceptance_matrix_fout->Close();
+        acceptance_matrices = acceptance_matrix.acceptance_matrices;
+        return moments_vector.moments;
+    }
+
+    std::vector<double> makeMomentsVector(ROOT::RDF::RNode& dataframe) {
+
+        //Calculate flat moments array
+
+        MomentsVector moments_vector(analysis_info->n_bins, analysis_info->meson_mass_min, analysis_info->meson_mass_max, maxL, nThreads, &analysis_info->reaction, is_bootstrap);
+        MomentsVector* moments_vector_pointer = &moments_vector;
+        dataframe.ForeachSlot([moments_vector_pointer](unsigned int thread_num, double PolarizationDegree, double helCosTheta, double helPhi, double PolarizationAngleReac, double MesonMass, double full_weight){moments_vector_pointer->make_moments_by_event(thread_num,PolarizationDegree, helCosTheta, helPhi,PolarizationAngleReac, MesonMass, full_weight);},{"PolarizationDegree","helCosTheta","helPhi","PolarizationAngleReac","MesonResonanceMass","FullWeight"});
+        moments_vector.compile_thread_results();
+        return moments_vector.moments;
+    }
+    
+    std::vector<double> doAcceptanceCorrection(std::vector<double>& flat_array, std::vector<TMatrixD>& custom_inverse_acceptance_matrices, int custom_dimension) {
+
+        // Do acceptance correction on data
+        // Note: data must be run after accMC for this to work
+
+        std::vector<TMatrixD> moments_vectors = extractVectorsFromFlatArray(flat_array, custom_dimension);
+        std::vector<double> acceptance_corrected_moments;
+        acceptance_corrected_moments.resize(analysis_info->n_bins * custom_dimension);
+        for (int binNo=0; binNo<analysis_info->n_bins; binNo++) {
+            TMatrixD corrected_moments_vector = custom_inverse_acceptance_matrices[binNo] * moments_vectors[binNo];
+            for (int moment_index = 0; moment_index < custom_dimension; moment_index++) {
+                acceptance_corrected_moments[analysis_info->n_bins*moment_index+binNo] = corrected_moments_vector(moment_index,0);
+            }
+        }
+        return acceptance_corrected_moments;
+    }
+    std::vector<double> doAcceptanceCorrection(std::vector<double>& flat_array) {
+        return doAcceptanceCorrection(flat_array, inverse_acceptance_matrices,dimension);
+    }
+
+    void run() {
+
+        for (TString data_type : {"genMC", "accMC", "data"}) {
+            std::cout << "  - " << data_type << std::endl;
+
+            // Load the dataframe for the specified data type and independent file
+
+            ROOT::RDataFrame dataframe("decayAngles", TString::Format("%s/%s_%s.root",input_file_directory.Data(), data_type.Data(),file_label.Data()));
+            ROOT::RDF::RNode rnode = prepareDataFrame(dataframe, data_type);
+
+
+            // Create kinematic variable histograms if not bootstrap instance
+            // Exception: genMC mass histogram is always created, as it is used in acceptance matrix
+
+            ROOT::RDF::RResultPtr<TH1D> massHistPtr;
+            ROOT::RDF::RResultPtr<TH1D> mass2HistPtr;
+            ROOT::RDF::RResultPtr<TH1D> mass3HistPtr;
+            ROOT::RDF::RResultPtr<TH2D> angularDistPtr;
+            ROOT::RDF::RResultPtr<TH1D> negTHistPtr;
+
+            if (!is_bootstrap) {
+                massHistPtr = rnode.Histo1D<double>(ROOT::RDF::TH1DModel("MesonMass", TString::Format("Meson Mass for %s; %s Mass (GeV/c^{2}); Counts", analysis_info->reaction.getReaction().Data(),analysis_info->reaction.massString({2,3}).Data()).Data(), analysis_info->n_bins, analysis_info->meson_mass_min, analysis_info->meson_mass_max), "MesonResonanceMass", "FullWeight");
+                mass2HistPtr = rnode.Histo1D<double>(ROOT::RDF::TH1DModel("Baryon2Mass", TString::Format("Baryon Mass for %s; %s (GeV/c^{2}); Counts", analysis_info->reaction.getReaction().Data(),analysis_info->reaction.massString({1,2}).Data()).Data(), analysis_info->n_bins, 1.4, 3.5), "BaryonResonanceMass2", "FullWeight");
+                mass3HistPtr = rnode.Histo1D<double>(ROOT::RDF::TH1DModel("Baryon3Mass", TString::Format("Baryon Mass for %s; %s (GeV/c^{2}); Counts", analysis_info->reaction.getReaction().Data(),analysis_info->reaction.massString({1,3}).Data()).Data(), analysis_info->n_bins, 1.4, 3.5), "BaryonResonanceMass3", "FullWeight");
+                angularDistPtr = rnode.Histo2D<double>(ROOT::RDF::TH2DModel("AngularDistribution", TString::Format("Angular Distribution for  %s; cos #theta; #phi", analysis_info->reaction.getReaction().Data()).Data(), analysis_info->n_bins, -1, 1, analysis_info->n_bins, -3.1416, 3.1416), "helCosTheta", "helPhi", "FullWeight");
+                negTHistPtr = rnode.Histo1D<double>(ROOT::RDF::TH1DModel("NegT", TString::Format("-t for %s; -t' (GeV^{2}); Counts", analysis_info->reaction.getReaction().Data()).Data(), analysis_info->n_bins, 0.2, 1.0), "MandelstamNegT", "FullWeight");
+            } else if (data_type == "genMC") {
+                massHistPtr = rnode.Histo1D<double>(ROOT::RDF::TH1DModel("MesonMass", TString::Format("Meson Mass for %s; %s Mass (GeV/c^{2}); Counts", analysis_info->reaction.getReaction().Data(),analysis_info->reaction.massString({2,3}).Data()).Data(), analysis_info->n_bins, analysis_info->meson_mass_min, analysis_info->meson_mass_max), "MesonResonanceMass", "FullWeight");
+            }
+
+            // Run MomentsVector or AcceptanceMatrix object based on the data type, and extract moments
+            // Note: genMC MUST be run before accMC, otherwise AcceptanceMatrix run will fail
+
+            moments[data_type] = (data_type == "accMC") ? makeAcceptanceMatrices(rnode) : makeMomentsVector(rnode);
+            if (analysis_info->use_luminosities) {
+                for (unsigned int i = 0; i < moments[data_type].size(); i++) {
+                    moments[data_type][i] *= 6.2832/(analysis_info->luminosities[file_label]*analysis_info->branching_fraction);
+                }
+            }
+            
+            // Save moments to file
+
+            file_manager.write_values(moments[data_type], TString::Format("%s/%s/%s.moments",output_directory.Data(), data_type.Data(), file_label.Data()));
+
+            // Save kinematic variable histograms
+
+            if (!is_bootstrap) {
+                std::unique_ptr<TFile> fout(TFile::Open(TString::Format("%s/%s/moments_%s.root",output_directory.Data(), data_type.Data(), file_label.Data()),"RECREATE"));
+                fout->cd();
+                TH1D* massHist = massHistPtr.GetPtr();
+                TH1D* baryonHist2 = mass2HistPtr.GetPtr();
+                TH1D* baryonHist3 = mass3HistPtr.GetPtr();
+                TH2D* angularDist = angularDistPtr.GetPtr();
+                TH1D* negTHist = negTHistPtr.GetPtr();
+                negTHist->Write();
+                baryonHist2->Write();
+                baryonHist3->Write();
+                angularDist->Write();
+                massHist->Write();
+                fout->Close();
+                gROOT->cd();
+                if (data_type == "genMC") {
+                    genMC_mass_histogram = std::unique_ptr<TH1D>((TH1D*)massHist->Clone());
+                    genMC_mass_histogram->SetDirectory(nullptr);
+                }
+            } else if (data_type == "genMC") {
+                TH1D* massHist = massHistPtr.GetPtr();
+                genMC_mass_histogram = std::unique_ptr<TH1D>((TH1D*)massHist->Clone());
+                genMC_mass_histogram->SetDirectory(nullptr);
+            }
+
+            // Do acceptance correction
+
+            if (data_type != "genMC") {
+                std::vector<double> corrected_moments = doAcceptanceCorrection(moments[data_type]);
+
+                // Save corrected moments to file
+
+                file_manager.write_values(corrected_moments, TString::Format("%s/%s/%s.moments.corrected",output_directory.Data(), data_type.Data(), file_label.Data()));
+            }
+        }
+    }
+    void parasite(int lower_maxL) {
+        TString new_base_dir = (bootstrap_number > -1) ? TString::Format("%s/%i/bootstraps/%i",base_dir.Data(),lower_maxL,bootstrap_number) : TString::Format("%s/%i/full",base_dir.Data(),lower_maxL);
+        std::vector<TMatrixD> new_inverse_acceptance_matrices;
+        new_inverse_acceptance_matrices.reserve(analysis_info->n_bins);
+        MomentsArray smaller_moment_array(lower_maxL);
+        MomentsArray& larger_moment_array = moments_array;
+        std::cout << "Beginning maxL=" << lower_maxL << " parasite:" << std::endl;
+        for (TString data_type : {"genMC", "accMC", "data"}) {
+            std::cout << "  - " << data_type << std::endl;
+
+            // Run MomentsVector or AcceptanceMatrix object based on the data type, and extract moments
+            // Note: genMC MUST be run before accMC, otherwise AcceptanceMatrix run will fail
+            
+            std::vector<double> flat_moments_array;
+            flat_moments_array.reserve(analysis_info->n_bins*(3*(lower_maxL+1)*(lower_maxL+2)/2 - lower_maxL-1));
+            for (int alpha = 0; alpha < 3; alpha++) {
+                for (int L = 0; L <= lower_maxL; L++) {
+                    for (int M = 0; M <= L; M++) {
+                        if (alpha == 2 && M==0) {
+                            continue;
+                        }
+                        int moment_index = moments_array.getMomentIndex(alpha, L, M);
+                        for (int line_number = analysis_info->n_bins * moment_index; line_number < analysis_info->n_bins * (1+moment_index); line_number++) {
+                            flat_moments_array.push_back(moments[data_type][line_number]);
+                        }
+                    }
+                }
+            }
+            // Save moments to file
+
+            file_manager.write_values(flat_moments_array, TString::Format("%s/%s/%s.moments",new_base_dir.Data(), data_type.Data(), file_label.Data()));
+
+            // Save kinematic variable histograms
+
+            if (!is_bootstrap) {
+                gSystem->Exec(TString::Format("cp %s/%s/moments_%s.root %s/%s/moments_%s.root",output_directory.Data(), data_type.Data(), file_label.Data(),new_base_dir.Data(), data_type.Data(), file_label.Data()));
+            }
+
+            if (data_type == "accMC") {
+                std::unique_ptr<TFile> acceptance_matrix_fout(TFile::Open(TString::Format("%s/accMC/acceptance_matrix_%s.root",new_base_dir.Data(),file_label.Data()),"RECREATE"));
+                acceptance_matrix_fout->cd();
+                for (int i = 0; i < analysis_info->n_bins; i++) {
+                    TMatrixD output_matrix(smaller_moment_array.dimension,smaller_moment_array.dimension);
+                    TMatrixD input_matrix = acceptance_matrices[i];
+                    for (int alpha = 0; alpha < 3; alpha++) {
+                        int smaller_lower_bound_x;
+                        int larger_lower_bound_x;
+                        if (alpha == 0) {
+                            smaller_lower_bound_x=0;
+                            larger_lower_bound_x = 0;
+                        } else {
+                            smaller_lower_bound_x= smaller_moment_array.getMomentIndex(alpha-1,lower_maxL,lower_maxL)+1;
+                            larger_lower_bound_x = larger_moment_array.getMomentIndex(alpha-1,maxL,maxL)+1;
+                        } 
+                        int larger_upper_bound_x = larger_moment_array.getMomentIndex(alpha, lower_maxL, lower_maxL);
+                        for (int alphaPrime = 0; alphaPrime < 3; alphaPrime++) {
+                            int smaller_lower_bound_y;
+                            int larger_lower_bound_y;
+                            if (alphaPrime == 0) {
+                                smaller_lower_bound_y=0;
+                                larger_lower_bound_y = 0;
+                            } else {
+                                smaller_lower_bound_y= smaller_moment_array.getMomentIndex(alphaPrime-1,lower_maxL,lower_maxL)+1;
+                                larger_lower_bound_y = larger_moment_array.getMomentIndex(alphaPrime-1,maxL,maxL)+1;
+                            } 
+                            int larger_upper_bound_y = larger_moment_array.getMomentIndex(alphaPrime, lower_maxL, lower_maxL);
+                            output_matrix.SetSub(smaller_lower_bound_x, smaller_lower_bound_y, input_matrix.GetSub(larger_lower_bound_x, larger_upper_bound_x, larger_lower_bound_y, larger_upper_bound_y));
+                        }
+                    }
+                    output_matrix.Write(TString::Format("acceptanceMatrix_%i",i));
+                    TH2D matrixHist(output_matrix);
+                    matrixHist.SetDirectory(nullptr);
+                    matrixHist.Write(TString::Format("acceptanceMatrixHistogram_%i",i));
+                    TMatrixD inverse_matrix = output_matrix;
+                    inverse_matrix.Invert();
+                    inverse_matrix.Write(TString::Format("acceptanceMatrixInverse_%i",i));
+                    TH2D matrixHistInverse(inverse_matrix);
+                    matrixHistInverse.SetDirectory(nullptr);
+                    matrixHistInverse.Write(TString::Format("acceptanceMatrixHistogramInverse_%i",i));
+                    new_inverse_acceptance_matrices.push_back(std::move(inverse_matrix));
+                }
+                acceptance_matrix_fout->Close();
+            }
+
+            // Do acceptance correction
+
+            if (data_type != "genMC") {
+                std::vector<double> corrected_moments = doAcceptanceCorrection(flat_moments_array, new_inverse_acceptance_matrices, smaller_moment_array.dimension);
+
+                // Save corrected moments to file
+
+                file_manager.write_values(corrected_moments, TString::Format("%s/%s/%s.moments.corrected",new_base_dir.Data(), data_type.Data(), file_label.Data()));
+            }
+        }
+    }
+
+    private:
+    ROOT::RDF::RNode prepareDataFrame(ROOT::RDataFrame& dataframe, TString& data_type) {
+        ROOT::RDF::RNode rnode = dataframe;
+
+        // Place cuts on the dataframe based on the data type
+
+        if (analysis_info->global_cuts.Length() > 0) {
+            rnode = rnode.Filter(analysis_info->global_cuts.Data());
+        }
+        if (analysis_info->non_gen_MC_cuts.Length() > 0 && data_type != "genMC") {
+            rnode = rnode.Filter(analysis_info->non_gen_MC_cuts.Data());
+        }
+
+        // Construct a combined weight based on background subtraction and bootstrap
+
+        TString full_weight_string = "1.0";
+        if (is_bootstrap) {
+            full_weight_string += "*int(gRandom->Poisson(1))";
+        }
+        if (analysis_info->background_subtract) {
+            full_weight_string += "*Weight";
+        }
+        rnode = rnode.Define("FullWeight",full_weight_string.Data());
+        return rnode;
+    }
+    std::vector<TMatrixD> extractVectorsFromFlatArray(const std::vector<double>& flat_array, int custom_dimension) {
+        // Takes in the flat array format and extracts TMatrixD vectors from it
+        std::vector<TMatrixD> extracted_vectors;
+        extracted_vectors.reserve(analysis_info->n_bins);
+        for (int bin=0; bin<analysis_info->n_bins; bin++) {
+            extracted_vectors.emplace_back(custom_dimension,1);
+        }
+
+        // Unpack flat moments array
+
+        for (int i=0; i < custom_dimension; i++) {
+            for (int bin=0; bin<analysis_info->n_bins; bin++) {
+                extracted_vectors[bin](i,0) = flat_array[i*analysis_info->n_bins+bin];
+            }
+        }
+        return extracted_vectors;
+    }
+    std::vector<TMatrixD> extractVectorsFromFlatArray(const std::vector<double>& flat_array) {
+        return extractVectorsFromFlatArray(flat_array, dimension);
+    }
+};
 
 #endif
