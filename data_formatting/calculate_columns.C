@@ -299,7 +299,7 @@ void calculate_columns(
                             .Define("MCPyP3", "MCPyPB - MCPyP1 - MCPyP2")
                             .Define("MCPzP3", "MCPzPB - MCPzP1 - MCPzP2")
                             .Define("MCEnP3","0.938 + MCEnPB - MCEnP1 - MCEnP2")
-                            .Alias("BeamEnergyTruth","MCEnPB")
+                            .Alias("BeamEnergyTruth","MCEnPB");
                 columns_to_save.push_back("BeamEnergyTruth");
             }
             columns_to_save.push_back("KSFlightSignificance");
