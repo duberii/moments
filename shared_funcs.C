@@ -215,25 +215,12 @@ AnalysisInfo getAnalysisInfo(std::string dataset_name) {
         analysis_info.background_subtract = true;
         analysis_info.meson_mass_min = 1.1;
         analysis_info.meson_mass_max = 2.6;
-        analysis_info.global_cuts= TString::Format("std::fabs(BeamEnergy - 8.5)< 0.3&&std::fabs(MandelstamNegT-0.6)<0.4&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
+        analysis_info.global_cuts= TString::Format("std::fabs(BeamEnergy-8.5)<0.3&&std::fabs(MandelstamNegT-0.6)<0.4&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
         analysis_info.non_gen_MC_cuts = "";
         analysis_info.n_bins = 30;
         analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{0}_{S}","K^{0}_{L}"});
         analysis_info.use_luminosities = true;
         analysis_info.luminosities = std::map<TString,double>({{"kskl_pol000",5.1977+15.0207+10.1941},{"kskl_pol045",4.95599+14.6655+9.28027},{"kskl_pol090",5.42077+14.472+9.36105},{"kskl_pol135",5.09782+15.2797+9.01873}});
-        analysis_info.branching_fraction = 0.6920;
-    } else if (dataset_name == "kskl_from_amptools_combined") {
-        analysis_info.independent_files  = {"kskl_pol*"};
-        analysis_info.input_path = "/N/u/rdube/Quartz/data/data/kskl/GlueX_I/reformatted";
-        analysis_info.background_subtract = true;
-        analysis_info.meson_mass_min = 1.1;
-        analysis_info.meson_mass_max = 2.6;
-        analysis_info.global_cuts= TString::Format("std::fabs(BeamEnergy - 8.5)< 0.3&&std::fabs(MandelstamNegT-0.45)<0.25&&MesonResonanceMass>%.3f&&MesonResonanceMass<%.3f", analysis_info.meson_mass_min, analysis_info.meson_mass_max);
-        analysis_info.non_gen_MC_cuts = "";
-        analysis_info.n_bins = 30;
-        analysis_info.reaction = ReactionSpecs({"#gamma","p"},{"p","K^{0}_{S}","K^{0}_{L}"});
-        analysis_info.use_luminosities = true;
-        analysis_info.luminosities = std::map<TString,double>({{"kskl_pol*",5.1977+15.0207+10.1941+4.95599+14.6655+9.28027+5.42077+14.472+9.36105+5.09782+15.2797+9.01873}});
         analysis_info.branching_fraction = 0.6920;
     } else if (dataset_name == "kpkm_highM_lowestt") {
         analysis_info.independent_files  = {"kpkm_pol0","kpkm_pol45","kpkm_pol90","kpkm_pol135"};
@@ -653,10 +640,10 @@ class AcceptanceMatrix {
                     }
                 }
             }
-            moments_vector.compile_thread_results();
             double n_gen_events_in_bin = genMC_hist->GetBinContent(bin+1);
             acceptance_matrices[bin] *= 1./n_gen_events_in_bin;
         }
+        moments_vector.compile_thread_results();
     }
     double matrix_element_prefactor(int alpha, int L, int M, double PolarizationDegree) {
         double prefactor = 2.0*TMath::Pi()*TMath::Pi()*(2.0*L+1);
